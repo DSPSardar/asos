@@ -24,6 +24,7 @@ const escalation = require('../../services/agent-guards/escalation');
 const kgSvc = require('../knowledge-gaps/knowledge-gaps.service');
 const { sanitizeHistoryForAI } = require('../../utils/aiHistory');
 const { toRuntimeAiConfig } = require('./agentBuilder.compile');
+const { HANDOFF_FAREWELL, hardHandoffReason } = require('./agentBuilder.prompts');
 
 const MAX_MESSAGE = 2000;
 const MAX_THREAD = 40;
@@ -49,22 +50,15 @@ const cleanThread = (thread) => {
   });
 };
 
-// Our own wording for the keyword escalations: the shared module's reason
-// strings are written for one business and name a person.
-const HARD_HANDOFF_REASONS = {
-  refund_dispute: 'Refund or payment dispute — a person is needed',
-  complaint_legal: 'Complaint or legal issue — a person is needed',
-  human_requested: 'The customer asked to speak to a person',
-};
-
 // A stand-in for the lead the prompts describe. Never persisted.
 const fakeCustomer = (tenantId) => ({
   lead: { id: 'sandbox', tenantId, stage: 'NEW', aiScore: 0, scoreLabel: 'COLD', qualificationData: {} },
   contact: { id: 'sandbox', name: 'Sandbox customer' },
 });
 
+// handoffFarewell: what the customer is sent when the conversation is handed over.
 const handoffOutcome = (reason, extra = {}) => ({
-  reply: null, handoff: true, handoffReason: reason,
+  reply: null, handoff: true, handoffReason: reason, handoffFarewell: HANDOFF_FAREWELL,
   score: null, leadStatus: null, intent: null, sentiment: null, signalType: null,
   nextAction: null, closingType: null, wouldSendPaymentDetails: false, knowledgeGap: null,
   tokensUsed: 0, meteredTokens: 0, ...extra,
@@ -94,7 +88,7 @@ const runTurn = async ({ tenantId, version, aiConfig = null, message, thread = [
 
   // 0. Keyword escalation: refund / legal / "talk to a human" → human, no model call.
   const hard = escalation.detectHardEscalation(newMessage);
-  if (hard.escalate) return handoffOutcome(HARD_HANDOFF_REASONS[hard.kind] || 'A person is needed', { handoffKind: hard.kind });
+  if (hard.escalate) return handoffOutcome(hardHandoffReason(hard.kind), { handoffKind: hard.kind });
 
   const runtimeConfig = toRuntimeAiConfig(aiConfig, version);
   const { lead, contact } = fakeCustomer(tenantId);

@@ -81,7 +81,12 @@ export default function SandboxPanel({ agent, versions, dirty }) {
           <div key={i} className="mr-8 space-y-1.5">
             {m.content
               ? <div className="whitespace-pre-wrap rounded-lg bg-slate-800/70 px-3 py-2 text-sm text-slate-100">{m.content}</div>
-              : <div className="rounded-lg border border-dashed border-slate-700 px-3 py-2 text-sm text-slate-400">No reply — the conversation would go to your team.</div>}
+              : (
+                <div className="rounded-lg border border-dashed border-slate-700 px-3 py-2 text-sm text-slate-400">
+                  The conversation would go to your team.
+                  {m.meta?.handoffFarewell && <span className="mt-1 block text-slate-300">The customer is told: “{m.meta.handoffFarewell}”</span>}
+                </div>
+              )}
             <TurnMeta meta={m.meta} />
           </div>
         )))}
