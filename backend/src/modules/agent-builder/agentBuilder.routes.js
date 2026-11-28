@@ -43,4 +43,10 @@ router.post('/:id/tests/run',  adminOnly, ctrl.runTests);
 router.get('/:id/tests/runs',             ctrl.listRuns);
 router.get('/:id/tests/runs/:runId',      ctrl.getRun);
 
+// Going live — TENANT_ADMIN only. AGENT gets 403.
+router.post('/:id/publish',    adminOnly, ctrl.publish);
+router.post('/:id/rollback',   adminOnly, ctrl.rollback);
+router.post('/:id/pause',      adminOnly, ctrl.pause);
+router.post('/:id/resume',     adminOnly, ctrl.resume);
+
 module.exports = router;

@@ -18,6 +18,7 @@ const { guardAiStageTransition } = require('./agent-guards/won-guard');
 const enrolledSupport = require('./agent-guards/enrolled-support');
 const escalation = require('./agent-guards/escalation');
 const { languageInstruction } = require('../utils/language');
+const { applyAgentPrompt } = require('../modules/agent-builder/agentBuilder.resolve');
 
 // Bounded on purpose. The SDK defaults to a 10-minute timeout with 2 automatic
 // retries, so a single stalled call could pin a worker job for ~30 minutes —
@@ -766,8 +767,12 @@ const staticResult = ({ lead, reply, action, handoffReason, mode, tokens = 0, mo
 // (the bounded-window loader). Both optional: callers that pass a plain
 // history keep the historical behaviour.
 const processMessage = async ({ tenantId, lead, contact, conversation, newMessage, messageHistory, earlierSummary = null, contactMessageCount = null, handedBackToAI = false, welcomeVoiceAlreadySent = false, lastInboundSentiment = null, leadLanguage = null }) => {
-  const aiConfig = await prisma.aiConfig.findUnique({ where: { tenantId } });
-  if (!aiConfig) throw new Error(`No AI config found for tenant ${tenantId}`);
+  const storedAiConfig = await prisma.aiConfig.findUnique({ where: { tenantId } });
+  if (!storedAiConfig) throw new Error(`No AI config found for tenant ${tenantId}`);
+  // Agent Builder: returns storedAiConfig itself unless this tenant has the
+  // feature on AND a published agent (never for the DSP tenant) — see
+  // modules/agent-builder/agentBuilder.resolve.js.
+  const aiConfig = await applyAgentPrompt(tenantId, storedAiConfig);
 
   // ── 0. HARD ESCALATION (independent of the dashboard toggles) ─────
   // Refund/dispute/chargeback, complaint/legal/FBR/fraud, or an explicit ask
