@@ -53,8 +53,8 @@ export default function BuilderForm({ draft, onChange, disabled = false }) {
   const setPart = (key, value) => onChange({ ...draft, jobDescription: { ...jd, [key]: value } });
 
   return (
-    <div className={`${card} flex flex-col md:flex-row`}>
-      <nav aria-label="Builder steps" className="shrink-0 border-b border-slate-800/60 p-2 md:w-48 md:border-b-0 md:border-r">
+    <div className={`${card} flex min-w-0 flex-col md:flex-row`}>
+      <nav aria-label="Builder steps" className="min-w-0 border-b border-slate-800/60 p-2 md:w-48 md:shrink-0 md:border-b-0 md:border-r">
         <ol className="flex gap-1 overflow-x-auto md:block md:space-y-0.5">
           {all.map((s, i) => {
             const isMissing = missing.includes(s.key);
