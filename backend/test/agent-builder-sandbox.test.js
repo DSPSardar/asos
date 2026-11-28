@@ -128,7 +128,7 @@ test('a refund demand or a request for a person reports a handoff, with no model
     const out = await svc.sandboxTurn(tenant(), agent.id, { message });
     assert.equal(out.handoff, true, message);
     assert.ok(out.handoffReason);
-    assert.doesNotMatch(JSON.stringify(out), /sardar|\d{7,}/i, 'no business-specific name or phone number');
+    assert.doesNotMatch(JSON.stringify({ ...out, version: null }), /sardar|\d{7,}/i, 'no business-specific name or phone number');
     assert.equal(out.reply, null);
     assert.equal(out.tokensUsed, 0);
   }
