@@ -1006,6 +1006,13 @@ enum AgentStatus {
   PAUSED
 }
 
+enum AgentTestRunStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
 // Global starter templates. No tenant_id: readable by every tenant, writable
 // only under the system scope (seeded by the migration).
 model AgentTemplate {
@@ -1076,6 +1083,7 @@ model AgentTestCase {
   mustInclude    String[] @default([]) @map("must_include")
   mustNotInclude String[] @default([]) @map("must_not_include")
   expectHandoff  Boolean  @default(false) @map("expect_handoff")
+  position       Int      @default(0)
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
 
@@ -1095,6 +1103,13 @@ model AgentTestRun {
   failed     Int      @default(0)
   results    Json     @default("[]")
   tokensUsed Int      @default(0) @map("tokens_used")
+  // Runs are queued on BullMQ and filled in by the agent-test worker.
+  status      AgentTestRunStatus @default(QUEUED)
+  total       Int                @default(0)
+  error       String?
+  createdBy   String?            @map("created_by")
+  startedAt   DateTime?          @map("started_at")
+  completedAt DateTime?          @map("completed_at")
   createdAt  DateTime @default(now()) @map("created_at")
 
   tenant  Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
