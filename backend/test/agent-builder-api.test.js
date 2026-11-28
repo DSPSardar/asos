@@ -56,6 +56,7 @@ Module._load = function (request) {
 };
 
 const { PrismaClient } = require('@prisma/client');
+const { ensureAppRole } = require('./_appRole');
 const fixtures = new PrismaClient({
   datasources: { db: { url: ADMIN_URL + (ADMIN_URL.includes('?') ? '&' : '?') + 'connection_limit=1' } },
 });
@@ -105,16 +106,7 @@ const rowCounts = async (tenantId) => ({
 });
 
 before(async () => {
-  await fixtures.$executeRawUnsafe(`
-    DO $$ BEGIN
-      IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'asos_app') THEN
-        CREATE ROLE asos_app LOGIN PASSWORD 'asos_app_test_pw' NOSUPERUSER NOBYPASSRLS;
-      END IF;
-    END $$;
-  `);
-  await fixtures.$executeRawUnsafe(`GRANT USAGE ON SCHEMA public TO asos_app`);
-  await fixtures.$executeRawUnsafe(`GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO asos_app`);
-  await fixtures.$executeRawUnsafe(`GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO asos_app`);
+  await ensureAppRole(fixtures);
   await fixtures.$executeRaw`SELECT set_config('app.rls_scope', 'system', FALSE)`;
 
   const app = require('../src/app');
