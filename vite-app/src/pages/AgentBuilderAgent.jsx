@@ -6,10 +6,14 @@ import { useAgentBuilderStore } from '@stores/agentBuilder.store';
 import { PageHeader } from '@pages/Layout';
 import BuilderForm, { cleanDraft, emptyDraft, incompleteSteps, STEPS } from '@components/agent-builder/BuilderForm';
 import VersionsTab from '@components/agent-builder/VersionsTab';
+import SandboxPanel from '@components/agent-builder/SandboxPanel';
+import TestsTab from '@components/agent-builder/TestsTab';
+import PublishControls, { PauseResume } from '@components/agent-builder/PublishControls';
 import { Banner, StatusBadge, btn, errMsg, field, unwrap } from '@components/agent-builder/ui';
 
 const TABS = [
   { key: 'builder', label: 'Builder' },
+  { key: 'tests', label: 'Tests' },
   { key: 'versions', label: 'Versions' },
 ];
 
@@ -31,6 +35,7 @@ export default function AgentBuilderAgent() {
   const { agentId } = useParams();
   const navigate = useNavigate();
   const canEdit = useAgentBuilderStore((s) => s.canEdit);
+  const canPublish = useAgentBuilderStore((s) => s.canPublish);
 
   const [agent, setAgent] = useState(null);
   const [versions, setVersions] = useState(null);
@@ -91,6 +96,12 @@ export default function AgentBuilderAgent() {
     }
   };
 
+  const onLiveChanged = async (message) => {
+    setError(null);
+    setNotice(message);
+    try { await refresh(); } catch (e) { setError(errMsg(e)); }
+  };
+
   const loadIntoBuilder = (version) => {
     setDraft(toDraft(version));
     setTab('builder');
@@ -124,6 +135,7 @@ export default function AgentBuilderAgent() {
         action={agent && (
           <div className="flex items-center gap-3">
             <StatusBadge status={agent.status} />
+            <PauseResume agent={agent} canPublish={canPublish} onChanged={onLiveChanged} onError={setError} />
             <Link to="/agent-builder" className={btn.link}>All agents</Link>
           </div>
         )}
@@ -171,15 +183,20 @@ export default function AgentBuilderAgent() {
             </div>
 
             <aside className="min-w-0 xl:col-span-2">
-              <div className="rounded-xl border border-dashed border-slate-800/80 p-4 text-sm text-slate-500">
-                The sandbox will appear here, so you can try the agent while you build it.
-              </div>
+              {agent && <SandboxPanel agent={agent} versions={versions} dirty={dirty} />}
             </aside>
           </div>
         )}
 
+        {tab === 'tests' && agent && <TestsTab agent={agent} versions={versions} canEdit={canEdit} />}
+
         {tab === 'versions' && agent && (
-          <VersionsTab agent={agent} versions={versions} onLoadIntoBuilder={canEdit ? loadIntoBuilder : null} />
+          <VersionsTab
+            agent={agent} versions={versions} onLoadIntoBuilder={canEdit ? loadIntoBuilder : null}
+            renderActions={(v) => (
+              <PublishControls agent={agent} version={v} canPublish={canPublish} onChanged={onLiveChanged} onError={setError} />
+            )}
+          />
         )}
 
         {canEdit && agent && tab === 'versions' && (

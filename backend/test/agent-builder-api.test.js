@@ -138,6 +138,7 @@ before(async () => {
 
 after(async () => {
   server?.close();
+  await require('../src/workers/agentTest.worker').stop().catch(() => {});
   await fixtures.$disconnect();
   // The app keeps Redis handles open — see tenant-isolation.test.js.
   setImmediate(() => process.exit(process.exitCode ?? 0));
@@ -242,4 +243,176 @@ test('turning the flag off hides existing agents again', async () => {
   assert.equal((await request('GET', '/agents', otherAdmin)).status, 200);
 });
 
-module.exports = { request, fixtures, state, model, rowCounts };
+// ── Step 3: sandbox ──────────────────────────────────────────────────
+
+test('sandbox: flag off → 404', async () => {
+  const id = '00000000-0000-0000-0000-000000000000';
+  for (const user of [offAdmin, superadmin]) {
+    assert.equal((await request('POST', `/agents/${id}/sandbox`, user, { message: 'Hi' })).status, 404);
+    assert.equal((await request('GET', '/agents/sandbox/usage', user)).status, 404);
+  }
+});
+
+test('sandbox: admin and AGENT both get a reply with score, signal type and handoff flag', async () => {
+  for (const user of [admin, agentUser]) {
+    const res = await request('POST', `/agents/${state.agentId}/sandbox`, user, { message: 'Hi, what do you sell?' });
+    assert.equal(res.status, 200, res.raw);
+    assert.equal(res.data.reply, 'Happy to help with that.');
+    assert.equal(res.data.score, 6);
+    assert.equal(res.data.signalType, 'PRICING');
+    assert.equal(res.data.handoff, false);
+    assert.equal(res.data.version.number, 2);
+  }
+  const closerPrompt = model.calls.at(-1).messages[0].content;
+  assert.ok(closerPrompt.includes('We sell handmade candles. Small 500, large 900.'));
+  assert.ok(!closerPrompt.includes('LEGACY PROMPT'));
+});
+
+test('sandbox: creates no lead, contact, conversation or message rows; tokens are charged', async () => {
+  const before = await rowCounts(tenantOn.id);
+  const sub = await fixtures.subscription.findUnique({ where: { tenantId: tenantOn.id } });
+
+  const res = await request('POST', `/agents/${state.agentId}/sandbox`, admin, {
+    message: 'And delivery?', versionId: state.v1,
+    thread: [{ sender: 'CONTACT', content: 'Hi' }, { sender: 'AI', content: 'Hello!' }],
+  });
+  assert.equal(res.status, 200, res.raw);
+  assert.equal(res.data.version.number, 1);
+
+  assert.deepEqual(await rowCounts(tenantOn.id), before);
+  assert.deepEqual(before, { contacts: 0, leads: 0, conversations: 0, messages: 0, activities: 0, aiAgentLogs: 0 });
+  const after = await fixtures.subscription.findUnique({ where: { tenantId: tenantOn.id } });
+  assert.equal(after.aiTokensUsed - sub.aiTokensUsed, 2000n);
+
+  const usage = await request('GET', '/agents/sandbox/usage', agentUser);
+  assert.equal(usage.status, 200);
+  assert.equal(usage.data.dailyCap, 10000);
+  assert.equal(usage.data.usedToday, 6000);
+});
+
+test('sandbox: the daily cap returns 429; another tenant cannot use this agent', async () => {
+  for (let i = 0; i < 2; i += 1) {
+    assert.equal((await request('POST', `/agents/${state.agentId}/sandbox`, admin, { message: `More ${i}` })).status, 200);
+  }
+  const capped = await request('POST', `/agents/${state.agentId}/sandbox`, admin, { message: 'Over the cap' });
+  assert.equal(capped.status, 429, capped.raw);
+
+  assert.equal((await request('POST', `/agents/${state.agentId}/sandbox`, otherAdmin, { message: 'Hi' })).status, 404);
+  assert.equal((await request('POST', `/agents/${state.agentId}/sandbox`, admin, { message: '' })).status, 429, 'cap is checked first');
+});
+
+// ── Step 4: test sheet, queued on BullMQ ─────────────────────────────
+
+const waitForRun = async (user, agentId, runId) => {
+  for (let i = 0; i < 100; i += 1) {
+    const res = await request('GET', `/agents/${agentId}/tests/runs/${runId}`, user);
+    if (res.status === 200 && ['COMPLETED', 'FAILED'].includes(res.data.status)) return res.data;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error('test run did not finish');
+};
+
+test('tests: flag off → 404 on every test-sheet route', async () => {
+  const id = '00000000-0000-0000-0000-000000000000';
+  for (const user of [offAdmin, superadmin]) {
+    for (const [method, path, body] of [
+      ['GET', `/agents/${id}/tests`], ['PUT', `/agents/${id}/tests`, { cases: [] }],
+      ['POST', `/agents/${id}/tests/run`, {}], ['GET', `/agents/${id}/tests/runs`], ['GET', `/agents/${id}/tests/runs/${id}`],
+    ]) {
+      assert.equal((await request(method, path, user, body)).status, 404, `${user.role} ${method} ${path}`);
+    }
+  }
+});
+
+test('tests: AGENT can read the sheet but cannot edit or run it', async () => {
+  const sheet = await request('GET', `/agents/${state.agentId}/tests`, agentUser);
+  assert.equal(sheet.status, 200);
+  assert.equal(sheet.data.length, 10);
+  assert.equal(sheet.data[0].question, TEMPLATES.find((t) => t.key === 'sales').sampleTests[0].question);
+
+  assert.equal((await request('PUT', `/agents/${state.agentId}/tests`, agentUser, { cases: [] })).status, 403);
+  assert.equal((await request('POST', `/agents/${state.agentId}/tests/run`, agentUser, {})).status, 403);
+  assert.equal((await request('GET', `/agents/${state.agentId}/tests`, otherAdmin)).status, 404);
+});
+
+test('tests: admin saves a sheet, queues a run on BullMQ, and the worker completes it under RLS', async () => {
+  require('../src/workers/agentTest.worker').start();
+
+  const saved = await request('PUT', `/agents/${state.agentId}/tests`, admin, { cases: [
+    { question: 'What do you sell?', mustInclude: ['happy to help'], mustNotInclude: ['guarantee'] },
+    { question: 'Is it in stock?', mustInclude: ['in stock today'] },
+    { question: 'I want a refund, this is unacceptable', expectHandoff: true },
+  ] });
+  assert.equal(saved.status, 200, saved.raw);
+  assert.equal(saved.data.length, 3);
+
+  const before = await rowCounts(tenantOn.id);
+  const queued = await request('POST', `/agents/${state.agentId}/tests/run`, admin, { versionId: state.v2 });
+  assert.equal(queued.status, 202, queued.raw);
+  assert.equal(queued.data.status, 'QUEUED');
+  assert.equal(queued.data.total, 3);
+  state.failingRunId = queued.data.id;
+
+  const done = await waitForRun(agentUser, state.agentId, queued.data.id);
+  assert.equal(done.status, 'COMPLETED');
+  assert.deepEqual([done.passed, done.failed, done.versionNumber], [2, 1, 2]);
+  assert.deepEqual(done.results.map((r) => r.passed), [true, false, true]);
+  assert.deepEqual(done.results[1].missing, ['in stock today']);
+  assert.equal(done.results[2].handoff, true);
+  assert.deepEqual(await rowCounts(tenantOn.id), before, 'no lead/contact/message rows');
+
+  const runs = await request('GET', `/agents/${state.agentId}/tests/runs`, admin);
+  assert.equal(runs.data[0].id, queued.data.id);
+  assert.equal((await request('GET', `/agents/${state.agentId}/tests/runs/${queued.data.id}`, otherAdmin)).status, 404);
+});
+
+// ── Step 5: publish and rollback ─────────────────────────────────────
+
+test('publish: flag off → 404; AGENT → 403 on publish, rollback, pause and resume', async () => {
+  const id = '00000000-0000-0000-0000-000000000000';
+  for (const action of ['publish', 'rollback', 'pause', 'resume']) {
+    assert.equal((await request('POST', `/agents/${id}/${action}`, offAdmin, { versionId: id })).status, 404, action);
+    assert.equal((await request('POST', `/agents/${id}/${action}`, superadmin, { versionId: id })).status, 404, action);
+    assert.equal((await request('POST', `/agents/${state.agentId}/${action}`, agentUser, { versionId: state.v2, override: true })).status, 403, action);
+    assert.equal((await request('POST', `/agents/${state.agentId}/${action}`, otherAdmin, { versionId: state.v2, override: true })).status, 404, action);
+  }
+  assert.equal((await fixtures.agent.findUnique({ where: { id: state.agentId } })).status, 'DRAFT');
+});
+
+test('publish: blocked on the failing run, allowed with override, then rolled back to version 1', async () => {
+  const blocked = await request('POST', `/agents/${state.agentId}/publish`, admin, { versionId: state.v2 });
+  assert.equal(blocked.status, 409, blocked.raw);
+  assert.match(blocked.body.message, /1 failing case/);
+  assert.equal((await fixtures.agent.findUnique({ where: { id: state.agentId } })).liveVersionId, null);
+
+  const forced = await request('POST', `/agents/${state.agentId}/publish`, admin, { versionId: state.v2, override: true });
+  assert.equal(forced.status, 200, forced.raw);
+  assert.deepEqual([forced.data.status, forced.data.liveVersion.number, forced.data.overridden], ['LIVE', 2, true]);
+
+  assert.equal((await request('DELETE', `/agents/${state.agentId}`, admin)).status, 409, 'a live agent cannot be deleted');
+
+  const back = await request('POST', `/agents/${state.agentId}/rollback`, admin, { versionId: state.v1 });
+  assert.equal(back.status, 200, back.raw);
+  assert.equal(back.data.liveVersion.number, 1);
+  const row = await fixtures.agent.findUnique({ where: { id: state.agentId } });
+  assert.deepEqual([row.status, row.liveVersionId], ['LIVE', state.v1]);
+
+  assert.equal((await request('POST', `/agents/${state.agentId}/pause`, admin)).data.status, 'PAUSED');
+  assert.equal((await request('POST', `/agents/${state.agentId}/resume`, admin)).data.status, 'LIVE');
+});
+
+test('publish: allowed without override once the latest run on that version passes', async () => {
+  const saved = await request('PUT', `/agents/${state.agentId}/tests`, admin, { cases: [
+    { question: 'What do you sell?', mustInclude: ['happy to help'] },
+    { question: 'I want a refund, this is unacceptable', expectHandoff: true },
+  ] });
+  assert.equal(saved.status, 200);
+  const queued = await request('POST', `/agents/${state.agentId}/tests/run`, admin, { versionId: state.v2 });
+  assert.equal(queued.status, 202, queued.raw);
+  const done = await waitForRun(admin, state.agentId, queued.data.id);
+  assert.deepEqual([done.status, done.failed], ['COMPLETED', 0]);
+
+  const ok = await request('POST', `/agents/${state.agentId}/publish`, admin, { versionId: state.v2 });
+  assert.equal(ok.status, 200, ok.raw);
+  assert.deepEqual([ok.data.liveVersion.number, ok.data.overridden], [2, false]);
+});

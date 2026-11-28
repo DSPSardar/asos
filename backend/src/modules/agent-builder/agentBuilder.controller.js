@@ -26,4 +26,25 @@ const versions    = handle(async (req, res) => success(res, await svc.listVersio
 const version     = handle(async (req, res) => success(res, await svc.getVersion(req.tenantId, req.params.id, req.params.versionId)));
 const saveVersion = handle(async (req, res) => created(res, await svc.createVersion(req.tenantId, req.params.id, req.body || {}, { userId: req.user.id }), 'Version saved'));
 
-module.exports = { access, templates, list, getOne, create, rename, remove, versions, version, saveVersion };
+// Sandbox: model only. Never sends WhatsApp, never writes a lead/contact/message.
+const sandbox      = handle(async (req, res) => success(res, await svc.sandboxTurn(req.agentBuilderTenant, req.params.id, req.body || {})));
+const sandboxUsage = handle(async (req, res) => success(res, await svc.sandboxUsage(req.agentBuilderTenant)));
+
+// Test sheet. Runs are queued; the worker fills in the result.
+const tests = require('./agentBuilder.tests');
+const getTests = handle(async (req, res) => success(res, await tests.listCases(req.tenantId, req.params.id)));
+const putTests = handle(async (req, res) => success(res, await tests.replaceCases(req.tenantId, req.params.id, req.body || {}), 'Test sheet saved'));
+const runTests = handle(async (req, res) => success(res, await tests.startRun(req.agentBuilderTenant, req.params.id, req.body || {}, { userId: req.user.id }), 'Test run queued', 202));
+const listRuns = handle(async (req, res) => success(res, await tests.listRuns(req.tenantId, req.params.id, { versionId: req.query.versionId || null })));
+const getRun   = handle(async (req, res) => success(res, await tests.getRun(req.tenantId, req.params.id, req.params.runId)));
+
+// Publish / rollback / pause / resume — the only actions that change what
+// customers receive. Admin-only (see routes).
+const pub = require('./agentBuilder.publish');
+const by = (req) => ({ userId: req.user.id });
+const publish  = handle(async (req, res) => success(res, await pub.publish(req.tenantId, req.params.id, req.body || {}, by(req)), 'Version published'));
+const rollback = handle(async (req, res) => success(res, await pub.rollback(req.tenantId, req.params.id, req.body || {}, by(req)), 'Rolled back'));
+const pause    = handle(async (req, res) => success(res, await pub.pause(req.tenantId, req.params.id, by(req)), 'Agent paused'));
+const resume   = handle(async (req, res) => success(res, await pub.resume(req.tenantId, req.params.id, by(req)), 'Agent resumed'));
+
+module.exports = { publish, rollback, pause, resume, getTests, putTests, runTests, listRuns, getRun, sandbox, sandboxUsage, access, templates, list, getOne, create, rename, remove, versions, version, saveVersion };

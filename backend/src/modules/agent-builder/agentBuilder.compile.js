@@ -68,12 +68,25 @@ const NO_PRODUCT_CONTEXT =
   'No product context has been provided yet. Do not state any fact about products, services, prices, ' +
   'availability or policies. Say you will check with the team.';
 
-// The single string that fills the "business context" slot of the shared
-// Qualifier and Closer prompts. Used by the sandbox, the test sheet and the
-// live path alike — there is deliberately only one way to build it.
+// The single string that fills the business slot of the builder's Qualifier
+// and Closer prompts (agentBuilder.prompts.js). Used by the sandbox, the test
+// sheet and the live path alike — there is deliberately only one way to
+// build it.
 const buildSystemPrompt = ({ compiledPrompt, productContext }) =>
   `${compiledPrompt}\n\n` +
   section('PRODUCT CONTEXT (your only source of facts about the business)', (productContext || '').trim() || NO_PRODUCT_CONTEXT);
+
+// The AiConfig-shaped object the shared agents expect, for a builder version.
+// Starts from the tenant's stored config (model limits, handoff rules) and
+// replaces the prompt. The legacy closing script belongs to the old prompt,
+// and payment fields are dropped so they can never ride along to a model.
+// agentBuilder: true is what switches the AI service onto the neutral
+// prompts and off the business-specific guards; a stored AiConfig row can
+// never carry it (it is not a column).
+const toRuntimeAiConfig = (storedAiConfig, version) => {
+  const { paymentDetails: _pd, paymentProofMessage: _ppm, ...rest } = storedAiConfig || {};
+  return { handoffRules: {}, ...rest, systemPrompt: buildSystemPrompt(version), closingScript: null, agentBuilder: true };
+};
 
 // ── Payment-detail guard ─────────────────────────────────────────────
 // Bank and payment details are never stored in the builder tables and never
@@ -140,6 +153,7 @@ module.exports = {
   normalizeJobDescription,
   compilePrompt,
   buildSystemPrompt,
+  toRuntimeAiConfig,
   NO_PRODUCT_CONTEXT,
   looksLikePaymentDetails,
   assertNoPaymentDetails,

@@ -68,6 +68,15 @@ const start = async () => {
     // Initialize WebSocket server for real-time sync across tabs
     await initializeWebSocket(server);
 
+    // Agent Builder test-sheet runs. Own queue (asos-agent-tests), started
+    // here so no extra service is needed. A failure to start must never
+    // take the API down — the builder just cannot run test sheets.
+    try {
+      require('./workers/agentTest.worker').start();
+    } catch (err) {
+      logger.error({ err }, 'Agent test worker failed to start');
+    }
+
     // Graceful shutdown
     const shutdown = async (signal) => {
       logger.info(`${signal} received — shutting down gracefully`);
