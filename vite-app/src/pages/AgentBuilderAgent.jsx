@@ -136,7 +136,7 @@ export default function AgentBuilderAgent() {
         {error && <Banner onDismiss={() => setError(null)}>{error}</Banner>}
         {notice && <Banner tone="success" onDismiss={() => setNotice(null)}>{notice}</Banner>}
 
-        <div role="tablist" aria-label="Agent sections" className="flex gap-1 border-b border-slate-800/60">
+        <div role="tablist" aria-label="Agent sections" className="flex gap-1 overflow-x-auto border-b border-slate-800/60">
           {TABS.map((t) => (
             <button
               key={t.key} type="button" role="tab" aria-selected={tab === t.key} onClick={() => setTab(t.key)}
@@ -151,7 +151,7 @@ export default function AgentBuilderAgent() {
 
         {tab === 'builder' && (
           <div className="grid gap-4 xl:grid-cols-5">
-            <div className="space-y-3 xl:col-span-3">
+            <div className="min-w-0 space-y-3 xl:col-span-3">
               {!canEdit && <Banner tone="info">You can view this agent. Only an admin can change it.</Banner>}
               <BuilderForm draft={draft} onChange={setDraft} disabled={!canEdit || saving} />
 
@@ -173,8 +173,15 @@ export default function AgentBuilderAgent() {
               )}
             </div>
 
+<<<<<<< HEAD
             <aside className="xl:col-span-2">
               {agent && <SandboxPanel agent={agent} versions={versions} dirty={dirty} />}
+=======
+            <aside className="min-w-0 xl:col-span-2">
+              <div className="rounded-xl border border-dashed border-slate-800/80 p-4 text-sm text-slate-500">
+                The sandbox will appear here, so you can try the agent while you build it.
+              </div>
+>>>>>>> feat/agent-builder-step2
             </aside>
           </div>
         )}

@@ -49,6 +49,14 @@ const cleanThread = (thread) => {
   });
 };
 
+// Our own wording for the keyword escalations: the shared module's reason
+// strings are written for one business and name a person.
+const HARD_HANDOFF_REASONS = {
+  refund_dispute: 'Refund or payment dispute — a person is needed',
+  complaint_legal: 'Complaint or legal issue — a person is needed',
+  human_requested: 'The customer asked to speak to a person',
+};
+
 // A stand-in for the lead the prompts describe. Never persisted.
 const fakeCustomer = (tenantId) => ({
   lead: { id: 'sandbox', tenantId, stage: 'NEW', aiScore: 0, scoreLabel: 'COLD', qualificationData: {} },
@@ -86,7 +94,7 @@ const runTurn = async ({ tenantId, version, aiConfig = null, message, thread = [
 
   // 0. Keyword escalation: refund / legal / "talk to a human" → human, no model call.
   const hard = escalation.detectHardEscalation(newMessage);
-  if (hard.escalate) return handoffOutcome(hard.reason, { handoffKind: hard.kind });
+  if (hard.escalate) return handoffOutcome(HARD_HANDOFF_REASONS[hard.kind] || 'A person is needed', { handoffKind: hard.kind });
 
   const runtimeConfig = toRuntimeAiConfig(aiConfig, version);
   const { lead, contact } = fakeCustomer(tenantId);
