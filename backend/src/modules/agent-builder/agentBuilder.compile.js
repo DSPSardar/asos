@@ -68,12 +68,32 @@ const NO_PRODUCT_CONTEXT =
   'No product context has been provided yet. Do not state any fact about products, services, prices, ' +
   'availability or policies. Say you will check with the team.';
 
+// The shared Qualifier and Closer prompts were written around one business
+// and carry a generic sales playbook of their own. They also state that a
+// playbook found in the business-context slot overrides it — this preamble
+// claims that override explicitly, so a Support or Booking agent is not
+// pulled back into a sales script.
+const PLAYBOOK_PREAMBLE =
+  'AGENT PLAYBOOK\n' +
+  'This playbook was written by the business you work for. It overrides any generic playbook, phase script, ' +
+  'example or assumption elsewhere in this prompt wherever they differ. Do not mention courses, enrolment, ' +
+  'seats, batches, fees or any product unless it appears in the PRODUCT CONTEXT below.';
+
 // The single string that fills the "business context" slot of the shared
 // Qualifier and Closer prompts. Used by the sandbox, the test sheet and the
 // live path alike — there is deliberately only one way to build it.
 const buildSystemPrompt = ({ compiledPrompt, productContext }) =>
-  `${compiledPrompt}\n\n` +
+  `${PLAYBOOK_PREAMBLE}\n\n${compiledPrompt}\n\n` +
   section('PRODUCT CONTEXT (your only source of facts about the business)', (productContext || '').trim() || NO_PRODUCT_CONTEXT);
+
+// The AiConfig-shaped object the shared agents expect, for a builder version.
+// Starts from the tenant's stored config (model limits, handoff rules) and
+// replaces the prompt. The legacy closing script belongs to the old prompt,
+// and payment fields are dropped so they can never ride along to a model.
+const toRuntimeAiConfig = (storedAiConfig, version) => {
+  const { paymentDetails: _pd, paymentProofMessage: _ppm, ...rest } = storedAiConfig || {};
+  return { handoffRules: {}, ...rest, systemPrompt: buildSystemPrompt(version), closingScript: null };
+};
 
 // ── Payment-detail guard ─────────────────────────────────────────────
 // Bank and payment details are never stored in the builder tables and never
@@ -140,6 +160,8 @@ module.exports = {
   normalizeJobDescription,
   compilePrompt,
   buildSystemPrompt,
+  toRuntimeAiConfig,
+  PLAYBOOK_PREAMBLE,
   NO_PRODUCT_CONTEXT,
   looksLikePaymentDetails,
   assertNoPaymentDetails,

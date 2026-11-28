@@ -2,8 +2,8 @@
 //
 // Mounted at /api/v1/agents. Every route is behind requireAgentBuilder, so
 // with tenant.settings.agentBuilderEnabled off they all answer 404.
-// TENANT_ADMIN can do everything; AGENT can read (and, in later steps, use
-// the sandbox) but cannot change anything.
+// TENANT_ADMIN can do everything; AGENT can read and use the sandbox but
+// cannot change anything.
 'use strict';
 
 const { Router } = require('express');
@@ -20,6 +20,8 @@ const adminOnly = authorize('TENANT_ADMIN');
 router.get('/access',                     ctrl.access);
 router.get('/templates',                  ctrl.templates);
 
+router.get('/sandbox/usage',              ctrl.sandboxUsage);
+
 router.get('/',                           ctrl.list);
 router.post('/',               adminOnly, ctrl.create);
 router.get('/:id',                        ctrl.getOne);
@@ -29,5 +31,8 @@ router.delete('/:id',          adminOnly, ctrl.remove);
 router.get('/:id/versions',               ctrl.versions);
 router.post('/:id/versions',   adminOnly, ctrl.saveVersion);
 router.get('/:id/versions/:versionId',    ctrl.version);
+
+// Sandbox — open to AGENT as well as TENANT_ADMIN.
+router.post('/:id/sandbox',               ctrl.sandbox);
 
 module.exports = router;

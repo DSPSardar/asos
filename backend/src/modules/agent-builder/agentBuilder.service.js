@@ -11,6 +11,9 @@ const {
   LIMITS, normalizeJobDescription, compilePrompt, assertNoPaymentDetails, jobDescriptionTexts,
 } = require('./agentBuilder.compile');
 
+const usage = require('./agentBuilder.usage');
+const sandbox = require('./agentBuilder.sandbox');
+
 const MAX_AGENTS_PER_TENANT = 20;
 
 const httpError = (message, statusCode) => Object.assign(new Error(message), { statusCode, expose: true });
@@ -171,7 +174,39 @@ const createVersion = async (tenantId, agentId, { jobDescription, productContext
   }
 };
 
+// ── Sandbox ──────────────────────────────────────────────────────────
+// One turn against a chosen version (latest by default). Stateless: the
+// caller holds the thread and sends it back each time; nothing about the
+// conversation is stored. Tokens are charged to the tenant and to the daily
+// sandbox allowance.
+const sandboxTurn = async (tenant, agentId, { versionId = 'latest', message, thread, lastSentiment } = {}) => {
+  const tenantId = tenant.id;
+  const version = await getVersion(tenantId, agentId, versionId || 'latest');
+  await usage.assertSandboxAllowed(tenant);
+
+  const aiConfig = await prisma.aiConfig.findUnique({ where: { tenantId } });
+  let outcome;
+  try {
+    outcome = await sandbox.runTurn({ tenantId, version, aiConfig, message, thread, lastSentiment });
+  } catch (err) {
+    if (err.expose) throw err;
+    throw httpError('The agent could not answer just now. Please try again.', 503);
+  }
+
+  await usage.chargeTenantTokens(tenantId, outcome.meteredTokens);
+  await usage.recordSandboxTokens(tenantId, outcome.meteredTokens);
+
+  return {
+    version: { id: version.id, number: version.number },
+    ...outcome,
+    usage: await usage.getSandboxUsage(tenant),
+  };
+};
+
+const sandboxUsage = (tenant) => usage.getSandboxUsage(tenant);
+
 module.exports = {
+  sandboxTurn, sandboxUsage,
   MAX_AGENTS_PER_TENANT,
   listTemplates, listAgents, getAgent, findAgent, createAgent, renameAgent, deleteAgent,
   listVersions, getVersion, createVersion, latestVersionOf,

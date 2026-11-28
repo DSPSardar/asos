@@ -111,6 +111,13 @@ const envSchema = z.object({
   // production down before the role swap has been done.
   REQUIRE_RLS_ENFORCEMENT: z.enum(['true','false']).optional().default('false'),
 
+  // Agent Builder sandbox: metered tokens a tenant may spend per UTC day,
+  // by plan. Test-sheet runs are not counted here; they count against the
+  // plan's monthly AI tokens like everything else.
+  AGENT_SANDBOX_DAILY_TOKENS_FREE:       z.coerce.number().int().min(0).default(10000),
+  AGENT_SANDBOX_DAILY_TOKENS_PRO:        z.coerce.number().int().min(0).default(200000),
+  AGENT_SANDBOX_DAILY_TOKENS_ENTERPRISE: z.coerce.number().int().min(0).default(1000000),
+
   // Read-only API key for the SARDAR showcase page (middleware/readApiKey.js).
   // Both optional: unset means the key path is disabled and every X-API-Key
   // request is a 401. The value is never logged.

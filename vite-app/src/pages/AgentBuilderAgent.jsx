@@ -6,6 +6,7 @@ import { useAgentBuilderStore } from '@stores/agentBuilder.store';
 import { PageHeader } from '@pages/Layout';
 import BuilderForm, { cleanDraft, emptyDraft, incompleteSteps, STEPS } from '@components/agent-builder/BuilderForm';
 import VersionsTab from '@components/agent-builder/VersionsTab';
+import SandboxPanel from '@components/agent-builder/SandboxPanel';
 import { Banner, StatusBadge, btn, errMsg, field, unwrap } from '@components/agent-builder/ui';
 
 const TABS = [
@@ -171,9 +172,7 @@ export default function AgentBuilderAgent() {
             </div>
 
             <aside className="xl:col-span-2">
-              <div className="rounded-xl border border-dashed border-slate-800/80 p-4 text-sm text-slate-500">
-                The sandbox will appear here, so you can try the agent while you build it.
-              </div>
+              {agent && <SandboxPanel agent={agent} versions={versions} dirty={dirty} />}
             </aside>
           </div>
         )}

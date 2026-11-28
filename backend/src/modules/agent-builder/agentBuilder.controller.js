@@ -26,4 +26,8 @@ const versions    = handle(async (req, res) => success(res, await svc.listVersio
 const version     = handle(async (req, res) => success(res, await svc.getVersion(req.tenantId, req.params.id, req.params.versionId)));
 const saveVersion = handle(async (req, res) => created(res, await svc.createVersion(req.tenantId, req.params.id, req.body || {}, { userId: req.user.id }), 'Version saved'));
 
-module.exports = { access, templates, list, getOne, create, rename, remove, versions, version, saveVersion };
+// Sandbox: model only. Never sends WhatsApp, never writes a lead/contact/message.
+const sandbox      = handle(async (req, res) => success(res, await svc.sandboxTurn(req.agentBuilderTenant, req.params.id, req.body || {})));
+const sandboxUsage = handle(async (req, res) => success(res, await svc.sandboxUsage(req.agentBuilderTenant)));
+
+module.exports = { sandbox, sandboxUsage, access, templates, list, getOne, create, rename, remove, versions, version, saveVersion };

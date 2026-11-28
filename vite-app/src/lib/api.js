@@ -203,6 +203,8 @@ export const agentBuilderAPI = {
   versions:    (id) => api.get(`/agents/${id}/versions`),
   version:     (id, versionId = 'latest') => api.get(`/agents/${id}/versions/${versionId}`),
   saveVersion: (id, data) => api.post(`/agents/${id}/versions`, data),
+  sandbox:      (id, data) => api.post(`/agents/${id}/sandbox`, data, { timeout: 60000 }),
+  sandboxUsage: () => api.get('/agents/sandbox/usage'),
 };
 
 export const todayAPI = {

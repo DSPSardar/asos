@@ -250,4 +250,60 @@ test('turning the flag off hides existing agents again', async () => {
   assert.equal((await request('GET', '/agents', otherAdmin)).status, 200);
 });
 
-module.exports = { request, fixtures, state, model, rowCounts };
+// ── Step 3: sandbox ──────────────────────────────────────────────────
+
+test('sandbox: flag off → 404', async () => {
+  const id = '00000000-0000-0000-0000-000000000000';
+  for (const user of [offAdmin, superadmin]) {
+    assert.equal((await request('POST', `/agents/${id}/sandbox`, user, { message: 'Hi' })).status, 404);
+    assert.equal((await request('GET', '/agents/sandbox/usage', user)).status, 404);
+  }
+});
+
+test('sandbox: admin and AGENT both get a reply with score, signal type and handoff flag', async () => {
+  for (const user of [admin, agentUser]) {
+    const res = await request('POST', `/agents/${state.agentId}/sandbox`, user, { message: 'Hi, what do you sell?' });
+    assert.equal(res.status, 200, res.raw);
+    assert.equal(res.data.reply, 'Happy to help with that.');
+    assert.equal(res.data.score, 6);
+    assert.equal(res.data.signalType, 'PRICING');
+    assert.equal(res.data.handoff, false);
+    assert.equal(res.data.version.number, 2);
+  }
+  const closerPrompt = model.calls.at(-1).messages[0].content;
+  assert.ok(closerPrompt.includes('We sell handmade candles. Small 500, large 900.'));
+  assert.ok(!closerPrompt.includes('LEGACY PROMPT'));
+});
+
+test('sandbox: creates no lead, contact, conversation or message rows; tokens are charged', async () => {
+  const before = await rowCounts(tenantOn.id);
+  const sub = await fixtures.subscription.findUnique({ where: { tenantId: tenantOn.id } });
+
+  const res = await request('POST', `/agents/${state.agentId}/sandbox`, admin, {
+    message: 'And delivery?', versionId: state.v1,
+    thread: [{ sender: 'CONTACT', content: 'Hi' }, { sender: 'AI', content: 'Hello!' }],
+  });
+  assert.equal(res.status, 200, res.raw);
+  assert.equal(res.data.version.number, 1);
+
+  assert.deepEqual(await rowCounts(tenantOn.id), before);
+  assert.deepEqual(before, { contacts: 0, leads: 0, conversations: 0, messages: 0, activities: 0, aiAgentLogs: 0 });
+  const after = await fixtures.subscription.findUnique({ where: { tenantId: tenantOn.id } });
+  assert.equal(after.aiTokensUsed - sub.aiTokensUsed, 2000n);
+
+  const usage = await request('GET', '/agents/sandbox/usage', agentUser);
+  assert.equal(usage.status, 200);
+  assert.equal(usage.data.dailyCap, 10000);
+  assert.equal(usage.data.usedToday, 6000);
+});
+
+test('sandbox: the daily cap returns 429; another tenant cannot use this agent', async () => {
+  for (let i = 0; i < 2; i += 1) {
+    assert.equal((await request('POST', `/agents/${state.agentId}/sandbox`, admin, { message: `More ${i}` })).status, 200);
+  }
+  const capped = await request('POST', `/agents/${state.agentId}/sandbox`, admin, { message: 'Over the cap' });
+  assert.equal(capped.status, 429, capped.raw);
+
+  assert.equal((await request('POST', `/agents/${state.agentId}/sandbox`, otherAdmin, { message: 'Hi' })).status, 404);
+  assert.equal((await request('POST', `/agents/${state.agentId}/sandbox`, admin, { message: '' })).status, 429, 'cap is checked first');
+});
