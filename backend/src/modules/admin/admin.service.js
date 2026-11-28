@@ -3,6 +3,7 @@
 
 const prisma  = require('../../config/database');
 const bcrypt  = require('bcryptjs');
+const { setAgentBuilderFlag } = require('../agent-builder/agentBuilder.flag');
 
 const listTenants = async ({ search, plan, status, page = 1, limit = 20 }) => {
   const where = {
@@ -190,4 +191,8 @@ const deleteTenant = async (tenantId) => {
   return { deleted: true, name: tenant.name };
 };
 
-module.exports = { listTenants, getTenant, updateTenant, getPlatformMetrics, approveTenant, rejectTenant, updateTenantAdmin, deleteTenant };
+// Operator switch for the Agent Builder. The refusal for the DSP tenant lives
+// in the flag module so no caller can route around it.
+const setAgentBuilder = (tenantId, enabled) => setAgentBuilderFlag(tenantId, enabled);
+
+module.exports = { listTenants, getTenant, updateTenant, getPlatformMetrics, approveTenant, rejectTenant, updateTenantAdmin, deleteTenant, setAgentBuilder };

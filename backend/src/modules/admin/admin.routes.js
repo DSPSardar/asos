@@ -15,6 +15,7 @@ router.post('/tenants/:id/approve',       ctrl.approve);
 router.post('/tenants/:id/reject',        ctrl.reject);
 router.put('/tenants/:id/admin',          ctrl.updateAdmin);
 router.delete('/tenants/:id',             ctrl.deleteAccount);
+router.put('/tenants/:id/agent-builder',  ctrl.setAgentBuilder);
 router.get('/metrics',                    ctrl.metrics);
 
 // Bank-transfer payment review. Approving is what activates a plan and sets

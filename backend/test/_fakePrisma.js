@@ -11,7 +11,8 @@ const path = require('path');
 const { randomUUID } = require('crypto');
 
 const MODELS = ['tenant', 'contact', 'lead', 'leadStageHistory', 'activity', 'conversation', 'message',
-  'automationRule', 'automationRun', 'aiAgentLog', 'subscription', 'aiConfig', 'inboundMedia', 'apiKey', 'mcpCallLog'];
+  'automationRule', 'automationRun', 'aiAgentLog', 'subscription', 'aiConfig', 'inboundMedia', 'apiKey', 'mcpCallLog',
+  'agentTemplate', 'agent', 'agentVersion', 'agentTestCase', 'agentTestRun'];
 
 const RELATIONS = {
   // model: { field: [relatedModel, localKey, foreignKey, isList] }

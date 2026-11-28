@@ -57,6 +57,10 @@ const updateSettings = async (tenantId, data) => {
     // on their own account — drop it and keep whatever is stored.
     delete incoming.billingExempt;
 
+    // agentBuilderEnabled is likewise operator-only (SUPERADMIN route, see
+    // modules/agent-builder/agentBuilder.flag.js) and can never be set here.
+    delete incoming.agentBuilderEnabled;
+
     // defaultCurrency reaches the Meta Conversions API, where a wrong code
     // silently misprices conversions rather than erroring. Reject it here
     // instead of letting it through as free-form text.
