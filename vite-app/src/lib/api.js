@@ -190,6 +190,21 @@ export const automationsAPI = {
 
 // Today's Queue (backend modules/today). Draft/summary are POST because they
 // may spend AI tokens — once per thread state, cached server-side.
+// Agent Builder — every route 404s unless the tenant has the feature on.
+// Sandbox and test calls run the model, so they get a longer timeout.
+export const agentBuilderAPI = {
+  access:      () => api.get('/agents/access'),
+  templates:   () => api.get('/agents/templates'),
+  list:        () => api.get('/agents'),
+  get:         (id) => api.get(`/agents/${id}`),
+  create:      (data) => api.post('/agents', data),
+  rename:      (id, name) => api.patch(`/agents/${id}`, { name }),
+  remove:      (id) => api.delete(`/agents/${id}`),
+  versions:    (id) => api.get(`/agents/${id}/versions`),
+  version:     (id, versionId = 'latest') => api.get(`/agents/${id}/versions/${versionId}`),
+  saveVersion: (id, data) => api.post(`/agents/${id}/versions`, data),
+};
+
 export const todayAPI = {
   queue:        (all = false) => api.get('/today', { params: all ? { all: '1' } : {} }),
   templates:    () => api.get('/today/templates'),

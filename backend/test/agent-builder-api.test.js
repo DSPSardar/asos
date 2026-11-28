@@ -1,0 +1,253 @@
+// test/agent-builder-api.test.js
+//
+// The Agent Builder HTTP surface against a real Postgres (app connecting as
+// the non-superuser asos_app role, so RLS is live):
+//   - every route answers 404 while the tenant's flag is off,
+//   - TENANT_ADMIN can do everything, AGENT can only read,
+//   - one tenant can never reach another tenant's agents.
+//
+// The model client is stubbed; nothing here calls a real model or WhatsApp.
+//
+// Requires a disposable Postgres with migrations applied, and Redis.
+// Run: DATABASE_URL=postgresql://... node --test test/agent-builder-api.test.js
+'use strict';
+
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const Module = require('module');
+const jwt = require('jsonwebtoken');
+
+if (!process.env.DATABASE_URL) {
+  console.error('DATABASE_URL is required — point it at a disposable test Postgres.');
+  process.exit(1);
+}
+process.env.NODE_ENV = process.env.NODE_ENV || 'test';
+process.env.JWT_SECRET = process.env.JWT_SECRET || 'test-jwt-secret-at-least-32-chars-long';
+process.env.JWT_REFRESH_SECRET = process.env.JWT_REFRESH_SECRET || 'test-refresh-secret-at-least-32-chars';
+process.env.ENCRYPTION_KEY = process.env.ENCRYPTION_KEY || 'z'.repeat(64);
+process.env.REDIS_URL = process.env.REDIS_URL || 'redis://127.0.0.1:6379';
+process.env.OPENAI_API_KEY = process.env.OPENAI_API_KEY || 'sk-test';
+process.env.PORT = '0';
+
+const ADMIN_URL = process.env.DATABASE_URL;
+const appUrl = new URL(ADMIN_URL);
+appUrl.username = 'asos_app';
+appUrl.password = 'asos_app_test_pw';
+process.env.DATABASE_URL = appUrl.toString();
+
+// ── Stubbed model client (installed before the app loads) ────────────
+const model = { calls: [], closer: null, qualifier: null };
+const originalLoad = Module._load;
+Module._load = function (request) {
+  if (request === 'openai') {
+    return class FakeOpenAI {
+      chat = { completions: { create: async (args) => {
+        model.calls.push(args);
+        const isQualifier = /QUALIFIER AGENT/.test(args.messages[0].content);
+        const content = isQualifier
+          ? (model.qualifier || { lead_status: 'WARM', score: 6, intent: 'medium', problem_summary: 'p', next_action: 'continue_qualifying', is_enrollment_confirmed: false, sentiment: 'NEUTRAL', signal_type: 'PRICING' })
+          : (model.closer || { reply_message: 'Happy to help with that.', closing_type: 'soft', urgency_trigger: '', knowledge_gap: '', send_payment_details: false });
+        return { choices: [{ message: { content: JSON.stringify(content) } }], usage: { prompt_tokens: 900, completion_tokens: 100, total_tokens: 1000 } };
+      } } };
+    };
+  }
+  return originalLoad.apply(this, arguments);
+};
+
+const { PrismaClient } = require('@prisma/client');
+const fixtures = new PrismaClient({
+  datasources: { db: { url: ADMIN_URL + (ADMIN_URL.includes('?') ? '&' : '?') + 'connection_limit=1' } },
+});
+const { TEMPLATES } = require('../src/modules/agent-builder/agentTemplates.data');
+const SALES = TEMPLATES.find((t) => t.key === 'sales').jobDescription;
+
+let server, port;
+let tenantOn, tenantOff, tenantOther;
+let admin, agentUser, offAdmin, otherAdmin, superadmin;
+const state = {};
+
+const bearer = (user) => 'Bearer ' + jwt.sign(
+  { userId: user.id, sub: user.id, tenantId: user.tenantId, role: user.role },
+  process.env.JWT_SECRET,
+  { expiresIn: '1h' }
+);
+
+const request = (method, path, user, body) => new Promise((resolve) => {
+  const payload = body ? JSON.stringify(body) : null;
+  const req = http.request({
+    host: '127.0.0.1', port, method, path: '/api/v1' + path,
+    headers: {
+      ...(user ? { Authorization: bearer(user) } : {}),
+      ...(payload ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload) } : {}),
+    },
+  }, (res) => {
+    let raw = '';
+    res.on('data', (c) => { raw += c; });
+    res.on('end', () => {
+      let json = null;
+      try { json = JSON.parse(raw); } catch { /* non-JSON response */ }
+      resolve({ status: res.statusCode, body: json, data: json?.data, raw });
+    });
+  });
+  req.on('error', (e) => resolve({ status: 0, body: null, raw: e.message }));
+  if (payload) req.write(payload);
+  req.end();
+});
+
+const rowCounts = async (tenantId) => ({
+  contacts: await fixtures.contact.count({ where: { tenantId } }),
+  leads: await fixtures.lead.count({ where: { tenantId } }),
+  conversations: await fixtures.conversation.count({ where: { tenantId } }),
+  messages: await fixtures.message.count({ where: { tenantId } }),
+  activities: await fixtures.activity.count({ where: { tenantId } }),
+  aiAgentLogs: await fixtures.aiAgentLog.count({ where: { tenantId } }),
+});
+
+before(async () => {
+  await fixtures.$executeRawUnsafe(`
+    DO $$ BEGIN
+      IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'asos_app') THEN
+        CREATE ROLE asos_app LOGIN PASSWORD 'asos_app_test_pw' NOSUPERUSER NOBYPASSRLS;
+      END IF;
+    END $$;
+  `);
+  await fixtures.$executeRawUnsafe(`GRANT USAGE ON SCHEMA public TO asos_app`);
+  await fixtures.$executeRawUnsafe(`GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO asos_app`);
+  await fixtures.$executeRawUnsafe(`GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO asos_app`);
+  await fixtures.$executeRaw`SELECT set_config('app.rls_scope', 'system', FALSE)`;
+
+  const app = require('../src/app');
+  Module._load = originalLoad;
+  const instance = typeof app === 'function' ? app() : app;
+  server = instance.listen(0);
+  await new Promise((r) => server.once('listening', r));
+  port = server.address().port;
+
+  const stamp = Date.now();
+  const mk = (slug, settings) => fixtures.tenant.create({ data: { slug: `${slug}-${stamp}`, name: slug, status: 'ACTIVE', plan: 'FREE', settings } });
+  tenantOn = await mk('ab-api-on', { agentBuilderEnabled: true });
+  tenantOff = await mk('ab-api-off', {});
+  tenantOther = await mk('ab-api-other', { agentBuilderEnabled: true });
+  for (const t of [tenantOn, tenantOff, tenantOther]) {
+    await fixtures.subscription.create({ data: { tenantId: t.id, plan: 'FREE', aiTokensLimit: 100000n } });
+    await fixtures.aiConfig.create({ data: { tenantId: t.id, systemPrompt: 'LEGACY PROMPT' } });
+  }
+
+  const mkUser = (tenantId, role, tag) => fixtures.user.create({
+    data: { tenantId, email: `ab-api-${tag}-${stamp}@test.local`, passwordHash: 'x', fullName: tag, role },
+  });
+  admin = await mkUser(tenantOn.id, 'TENANT_ADMIN', 'admin');
+  agentUser = await mkUser(tenantOn.id, 'AGENT', 'agent');
+  offAdmin = await mkUser(tenantOff.id, 'TENANT_ADMIN', 'off');
+  otherAdmin = await mkUser(tenantOther.id, 'TENANT_ADMIN', 'other');
+  superadmin = await mkUser(null, 'SUPERADMIN', 'super');
+});
+
+after(async () => {
+  server?.close();
+  await fixtures.$disconnect();
+  // The app keeps Redis handles open — see tenant-isolation.test.js.
+  setImmediate(() => process.exit(process.exitCode ?? 0));
+});
+
+// ── Step 2: agents and versions ──────────────────────────────────────
+
+test('flag off → every agent route is 404, for the tenant admin and for SUPERADMIN', async () => {
+  const id = '00000000-0000-0000-0000-000000000000';
+  const routes = [
+    ['GET', '/agents/access'], ['GET', '/agents/templates'], ['GET', '/agents'],
+    ['POST', '/agents', { name: 'x', templateKey: 'sales' }],
+    ['GET', `/agents/${id}`], ['PATCH', `/agents/${id}`, { name: 'x' }], ['DELETE', `/agents/${id}`],
+    ['GET', `/agents/${id}/versions`], ['POST', `/agents/${id}/versions`, { jobDescription: SALES }],
+    ['GET', `/agents/${id}/versions/latest`],
+  ];
+  for (const user of [offAdmin, superadmin]) {
+    for (const [method, path, body] of routes) {
+      const res = await request(method, path, user, body);
+      assert.equal(res.status, 404, `${user.role} ${method} ${path} → ${res.status}`);
+    }
+  }
+  assert.equal(await fixtures.agent.count({ where: { tenantId: tenantOff.id } }), 0);
+  assert.equal((await request('GET', '/agents', null)).status, 401);
+});
+
+test('flag on → access reports the role, and the four templates are listed', async () => {
+  const a = await request('GET', '/agents/access', admin);
+  assert.deepEqual(a.data, { enabled: true, canEdit: true, canPublish: true });
+  const b = await request('GET', '/agents/access', agentUser);
+  assert.deepEqual(b.data, { enabled: true, canEdit: false, canPublish: false });
+
+  const t = await request('GET', '/agents/templates', agentUser);
+  assert.equal(t.status, 200);
+  assert.deepEqual(t.data.map((x) => x.name).sort(), ['Booking', 'Order-Taking', 'Sales', 'Support']);
+});
+
+test('admin builds a Sales agent from the template and saves a new version', async () => {
+  const created = await request('POST', '/agents', admin, { name: 'Shop assistant', templateKey: 'sales' });
+  assert.equal(created.status, 201, created.raw);
+  assert.equal(created.data.status, 'DRAFT');
+  assert.equal(created.data.latestVersion.number, 1);
+  state.agentId = created.data.id;
+
+  const v1 = await request('GET', `/agents/${state.agentId}/versions/latest`, admin);
+  assert.equal(v1.status, 200);
+  assert.ok(v1.data.compiledPrompt.includes('YOUR ROLE'));
+  state.v1 = v1.data.id;
+
+  const saved = await request('POST', `/agents/${state.agentId}/versions`, admin, {
+    jobDescription: { ...SALES, tone: 'Short and cheerful.' },
+    productContext: 'We sell handmade candles. Small 500, large 900.',
+    note: 'Added prices',
+  });
+  assert.equal(saved.status, 201, saved.raw);
+  assert.equal(saved.data.number, 2);
+  assert.ok(saved.data.compiledPrompt.includes('Short and cheerful.'));
+  state.v2 = saved.data.id;
+
+  const versions = await request('GET', `/agents/${state.agentId}/versions`, agentUser);
+  assert.deepEqual(versions.data.map((v) => v.number), [2, 1]);
+  assert.equal(await fixtures.agentTestCase.count({ where: { agentId: state.agentId } }), 10);
+});
+
+test('bank details in a save are refused with 422 and nothing is stored', async () => {
+  const res = await request('POST', `/agents/${state.agentId}/versions`, admin, {
+    jobDescription: SALES, productContext: 'Pay to IBAN PK36SCBL0000001123456702',
+  });
+  assert.equal(res.status, 422, res.raw);
+  assert.equal(await fixtures.agentVersion.count({ where: { agentId: state.agentId } }), 2);
+});
+
+test('AGENT can read but cannot create, save, rename or delete', async () => {
+  assert.equal((await request('GET', '/agents', agentUser)).status, 200);
+  assert.equal((await request('GET', `/agents/${state.agentId}`, agentUser)).status, 200);
+  assert.equal((await request('GET', `/agents/${state.agentId}/versions/${state.v1}`, agentUser)).status, 200);
+
+  assert.equal((await request('POST', '/agents', agentUser, { name: 'x', templateKey: 'sales' })).status, 403);
+  assert.equal((await request('POST', `/agents/${state.agentId}/versions`, agentUser, { jobDescription: SALES })).status, 403);
+  assert.equal((await request('PATCH', `/agents/${state.agentId}`, agentUser, { name: 'x' })).status, 403);
+  assert.equal((await request('DELETE', `/agents/${state.agentId}`, agentUser)).status, 403);
+  assert.equal((await fixtures.agent.findUnique({ where: { id: state.agentId } })).name, 'Shop assistant');
+});
+
+test('another tenant with the flag on cannot see or change this agent', async () => {
+  assert.deepEqual((await request('GET', '/agents', otherAdmin)).data, []);
+  assert.equal((await request('GET', `/agents/${state.agentId}`, otherAdmin)).status, 404);
+  assert.equal((await request('GET', `/agents/${state.agentId}/versions`, otherAdmin)).status, 404);
+  assert.equal((await request('POST', `/agents/${state.agentId}/versions`, otherAdmin, { jobDescription: SALES })).status, 404);
+  assert.equal((await request('PATCH', `/agents/${state.agentId}`, otherAdmin, { name: 'Stolen' })).status, 404);
+  assert.equal((await request('DELETE', `/agents/${state.agentId}`, otherAdmin)).status, 404);
+  assert.equal(await fixtures.agentVersion.count({ where: { agentId: state.agentId } }), 2);
+});
+
+test('turning the flag off hides existing agents again', async () => {
+  const off = await request('PUT', `/admin/tenants/${tenantOther.id}/agent-builder`, superadmin, { enabled: false });
+  assert.equal(off.status, 200, off.raw);
+  assert.equal((await request('GET', '/agents', otherAdmin)).status, 404);
+  assert.equal((await request('GET', '/agents/access', otherAdmin)).status, 404);
+  const on = await request('PUT', `/admin/tenants/${tenantOther.id}/agent-builder`, superadmin, { enabled: true });
+  assert.equal(on.status, 200);
+  assert.equal((await request('GET', '/agents', otherAdmin)).status, 200);
+});
+
+module.exports = { request, fixtures, state, model, rowCounts };

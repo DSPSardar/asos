@@ -9,6 +9,7 @@
 import React, { useEffect } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '@stores/auth.store';
+import { useAgentBuilderStore } from '@stores/agentBuilder.store';
 import { initAnalytics, trackPageView } from '@lib/analytics';
 
 // GA4 counts one page view per document load. React Router never reloads the
@@ -44,6 +45,9 @@ const OnboardingPage    = React.lazy(() => import('@pages/Onboarding'));
 const StudentsPage      = React.lazy(() => import('@pages/Students'));
 const DSPReportsPage    = React.lazy(() => import('@pages/DSPReports'));
 const AutomationsPage   = React.lazy(() => import('@pages/Automations'));
+const AgentBuilderPage      = React.lazy(() => import('@pages/AgentBuilder'));
+const AgentBuilderNewPage   = React.lazy(() => import('@pages/AgentBuilderNew'));
+const AgentBuilderAgentPage = React.lazy(() => import('@pages/AgentBuilderAgent'));
 const PrivacyPage       = React.lazy(() => import('@pages/Privacy'));
 const TermsPage         = React.lazy(() => import('@pages/Terms'));
 const NotFoundPage      = React.lazy(() => import('@pages/NotFound'));
@@ -73,6 +77,20 @@ const TenantRoute = ({ children }) => {
   const { user } = useAuthStore();
   if (user?.role === 'SUPERADMIN') return <Navigate to="/admin" replace />;
   return children;
+};
+
+// Agent Builder pages exist only for tenants with the feature on. Everyone
+// else gets the same 404 an unknown path gets, so the feature is invisible.
+const AgentBuilderRoute = ({ children }) => {
+  const { user } = useAuthStore();
+  const status = useAgentBuilderStore((s) => s.status);
+  const load = useAgentBuilderStore((s) => s.load);
+  const isSuperAdmin = user?.role === 'SUPERADMIN';
+  useEffect(() => { if (!isSuperAdmin) load(); }, [isSuperAdmin, load]);
+  if (isSuperAdmin) return <Navigate to="/admin" replace />;
+  if (status === 'on') return children;
+  if (status === 'off') return <NotFoundPage />;
+  return null; // still checking
 };
 
 // "/" is public. A visitor with no session sees the marketing page; a
@@ -125,6 +143,9 @@ export function AppRoutes() {
         <Route path="/students"      element={<TenantRoute><StudentsPage /></TenantRoute>}       />
         <Route path="/dsp-reports"   element={<TenantRoute><DSPReportsPage /></TenantRoute>}     />
         <Route path="/automations"   element={<TenantRoute><AutomationsPage /></TenantRoute>}    />
+        <Route path="/agent-builder"          element={<AgentBuilderRoute><AgentBuilderPage /></AgentBuilderRoute>} />
+        <Route path="/agent-builder/new"      element={<AgentBuilderRoute><AgentBuilderNewPage /></AgentBuilderRoute>} />
+        <Route path="/agent-builder/:agentId" element={<AgentBuilderRoute><AgentBuilderAgentPage /></AgentBuilderRoute>} />
 
         {/* SUPERADMIN only */}
         <Route path="/admin" element={<SuperAdminRoute><AdminPanelPage /></SuperAdminRoute>} />
