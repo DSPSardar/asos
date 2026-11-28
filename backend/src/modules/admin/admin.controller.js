@@ -43,4 +43,11 @@ const deleteAccount = async (req, res, next) => {
   } catch(e){ next(e); }
 };
 
-module.exports = { list, getOne, update, metrics, approve, reject, updateAdmin, deleteAccount };
+const setAgentBuilder = async (req, res, next) => {
+  try {
+    const result = await svc.setAgentBuilder(req.params.id, req.body?.enabled);
+    return success(res, result, `Agent Builder ${result.agentBuilderEnabled ? 'enabled' : 'disabled'}`);
+  } catch(e){ next(e); }
+};
+
+module.exports = { list, getOne, update, metrics, approve, reject, updateAdmin, deleteAccount, setAgentBuilder };

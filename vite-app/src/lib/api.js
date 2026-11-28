@@ -190,6 +190,32 @@ export const automationsAPI = {
 
 // Today's Queue (backend modules/today). Draft/summary are POST because they
 // may spend AI tokens — once per thread state, cached server-side.
+// Agent Builder — every route 404s unless the tenant has the feature on.
+// Sandbox and test calls run the model, so they get a longer timeout.
+export const agentBuilderAPI = {
+  access:      () => api.get('/agents/access'),
+  templates:   () => api.get('/agents/templates'),
+  list:        () => api.get('/agents'),
+  get:         (id) => api.get(`/agents/${id}`),
+  create:      (data) => api.post('/agents', data),
+  rename:      (id, name) => api.patch(`/agents/${id}`, { name }),
+  remove:      (id) => api.delete(`/agents/${id}`),
+  versions:    (id) => api.get(`/agents/${id}/versions`),
+  version:     (id, versionId = 'latest') => api.get(`/agents/${id}/versions/${versionId}`),
+  saveVersion: (id, data) => api.post(`/agents/${id}/versions`, data),
+  sandbox:      (id, data) => api.post(`/agents/${id}/sandbox`, data, { timeout: 60000 }),
+  sandboxUsage: () => api.get('/agents/sandbox/usage'),
+  tests:        (id) => api.get(`/agents/${id}/tests`),
+  saveTests:    (id, cases) => api.put(`/agents/${id}/tests`, { cases }),
+  runTests:     (id, versionId = 'latest') => api.post(`/agents/${id}/tests/run`, { versionId }),
+  testRuns:     (id, versionId) => api.get(`/agents/${id}/tests/runs`, { params: versionId ? { versionId } : {} }),
+  testRun:      (id, runId) => api.get(`/agents/${id}/tests/runs/${runId}`),
+  publish:      (id, versionId, override = false) => api.post(`/agents/${id}/publish`, { versionId, override }),
+  rollback:     (id, versionId) => api.post(`/agents/${id}/rollback`, { versionId }),
+  pause:        (id) => api.post(`/agents/${id}/pause`),
+  resume:       (id) => api.post(`/agents/${id}/resume`),
+};
+
 export const todayAPI = {
   queue:        (all = false) => api.get('/today', { params: all ? { all: '1' } : {} }),
   templates:    () => api.get('/today/templates'),

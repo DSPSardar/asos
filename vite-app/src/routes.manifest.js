@@ -24,6 +24,9 @@ export const PUBLIC_ROUTES = [
 export const APP_ROUTES = [
   '/admin',
   '/ads',
+  // Agent Builder (list, new, one agent). Feature-flagged per tenant.
+  '/agent-builder',
+  '/agent-builder/*',
   '/ai-insights',
   '/analytics',
   '/automations',

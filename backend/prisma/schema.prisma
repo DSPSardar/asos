@@ -193,6 +193,12 @@ model Tenant {
   apiKeys         ApiKey[]
   mcpCallLogs     McpCallLog[]
 
+  // Agent Builder (behind settings.agentBuilderEnabled)
+  agents          Agent[]
+  agentVersions   AgentVersion[]
+  agentTestCases  AgentTestCase[]
+  agentTestRuns   AgentTestRun[]
+
   @@map("tenants")
 }
 
@@ -979,4 +985,137 @@ model McpCallLog {
 
   @@index([tenantId, createdAt])
   @@map("mcp_call_logs")
+}
+
+// ─────────────────────────────────────────────
+// AGENT BUILDER (Phase 1)
+// ─────────────────────────────────────────────
+// Self-serve agents, gated per tenant by settings.agentBuilderEnabled (see
+// src/modules/agent-builder/agentBuilder.flag.js). Nothing on the live
+// WhatsApp path reads these tables while the flag is off.
+//
+// Every tenant-owned table carries its own tenant_id so it gets the same
+// fail-closed RLS policy as the rest of the schema, and child rows point at
+// their parent through (id, tenant_id) so a row can never hang off another
+// tenant's agent. Bank / payment details must never be written here: they
+// stay in AiConfig.paymentDetails and are sent verbatim by the worker.
+
+enum AgentStatus {
+  DRAFT
+  LIVE
+  PAUSED
+}
+
+enum AgentTestRunStatus {
+  QUEUED
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+// Global starter templates. No tenant_id: readable by every tenant, writable
+// only under the system scope (seeded by the migration).
+model AgentTemplate {
+  id             String   @id @default(uuid())
+  key            String   @unique
+  name           String
+  category       String
+  // { role, goal, audience, tone, steps[], rules[], examples[{customer, agent}] }
+  jobDescription Json     @map("job_description")
+  // [{ question, mustInclude[], mustNotInclude[], expectHandoff }]
+  sampleTests    Json     @default("[]") @map("sample_tests")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@map("agent_templates")
+}
+
+model Agent {
+  id            String      @id @default(uuid())
+  tenantId      String      @map("tenant_id")
+  name          String
+  templateKey   String?     @map("template_key")
+  status        AgentStatus @default(DRAFT)
+  liveVersionId String?     @unique @map("live_version_id")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+
+  tenant      Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  liveVersion AgentVersion?   @relation("AgentLiveVersion", fields: [liveVersionId], references: [id], onDelete: SetNull)
+  versions    AgentVersion[]  @relation("AgentVersions")
+  testCases   AgentTestCase[]
+
+  @@unique([id, tenantId])
+  @@index([tenantId])
+  @@map("agents")
+}
+
+// Immutable after insert: a database trigger rejects UPDATE and direct
+// DELETE (rows only disappear when their agent or tenant is deleted).
+model AgentVersion {
+  id             String   @id @default(uuid())
+  tenantId       String   @map("tenant_id")
+  agentId        String   @map("agent_id")
+  number         Int
+  jobDescription Json     @map("job_description")
+  productContext String   @default("") @map("product_context") @db.Text
+  compiledPrompt String   @map("compiled_prompt") @db.Text
+  createdBy      String?  @map("created_by")
+  note           String?
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  tenant   Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  agent    Agent          @relation("AgentVersions", fields: [agentId, tenantId], references: [id, tenantId], onDelete: Cascade)
+  liveFor  Agent?         @relation("AgentLiveVersion")
+  testRuns AgentTestRun[]
+
+  @@unique([agentId, number])
+  @@unique([id, tenantId])
+  @@index([tenantId])
+  @@map("agent_versions")
+}
+
+model AgentTestCase {
+  id             String   @id @default(uuid())
+  tenantId       String   @map("tenant_id")
+  agentId        String   @map("agent_id")
+  question       String   @db.Text
+  mustInclude    String[] @default([]) @map("must_include")
+  mustNotInclude String[] @default([]) @map("must_not_include")
+  expectHandoff  Boolean  @default(false) @map("expect_handoff")
+  position       Int      @default(0)
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  agent  Agent  @relation(fields: [agentId, tenantId], references: [id, tenantId], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([agentId])
+  @@map("agent_test_cases")
+}
+
+model AgentTestRun {
+  id         String   @id @default(uuid())
+  tenantId   String   @map("tenant_id")
+  versionId  String   @map("version_id")
+  passed     Int      @default(0)
+  failed     Int      @default(0)
+  results    Json     @default("[]")
+  tokensUsed Int      @default(0) @map("tokens_used")
+  // Runs are queued on BullMQ and filled in by the agent-test worker.
+  status      AgentTestRunStatus @default(QUEUED)
+  total       Int                @default(0)
+  error       String?
+  createdBy   String?            @map("created_by")
+  startedAt   DateTime?          @map("started_at")
+  completedAt DateTime?          @map("completed_at")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  tenant  Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  version AgentVersion @relation(fields: [versionId, tenantId], references: [id, tenantId], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([versionId, createdAt])
+  @@map("agent_test_runs")
 }

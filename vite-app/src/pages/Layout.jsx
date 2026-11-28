@@ -2,6 +2,7 @@
 import React, { useState, useEffect } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { DEMO_ACCESS_TOKEN, useAuthStore } from '@stores/auth.store';
+import { useAgentBuilderStore } from '@stores/agentBuilder.store';
 
 const NAV = [
   { to: '/today',         label: 'Today',         icon: IconSun       },
@@ -12,6 +13,10 @@ const NAV = [
   { to: '/ads',           label: 'Ads',           icon: IconMegaphone },
   { to: '/analytics',     label: 'Analytics',     icon: IconBars      },
 ];
+
+// Shown only when the tenant has the Agent Builder turned on (see
+// stores/agentBuilder.store.js) — otherwise the sidebar is unchanged.
+const AGENT_BUILDER_NAV_ITEM = { to: '/agent-builder', label: 'Agent Builder', icon: IconBot };
 
 const DSP_NAV = [
   { to: '/students',      label: 'Students',      icon: IconGradCap   },
@@ -40,6 +45,13 @@ export default function Layout() {
   // before this component ever mounted. No JWT parsing needed here.
   const isSuperAdmin = user?.role === 'SUPERADMIN';
   const isDemo = token === DEMO_ACCESS_TOKEN;
+
+  const agentBuilderOn = useAgentBuilderStore((s) => s.status === 'on');
+  const loadAgentBuilderAccess = useAgentBuilderStore((s) => s.load);
+  useEffect(() => {
+    if (token && !isSuperAdmin && !isDemo) loadAgentBuilderAccess();
+  }, [token, isSuperAdmin, isDemo, loadAgentBuilderAccess]);
+  const workspaceNav = agentBuilderOn ? [...NAV, AGENT_BUILDER_NAV_ITEM] : NAV;
 
   // Close drawer when route changes (mobile nav tap)
   useEffect(() => { setDrawerOpen(false); }, [location.pathname]);
@@ -103,7 +115,7 @@ export default function Layout() {
             <NavSection label="Platform" items={ADMIN_NAV} />
           ) : (
             <>
-              <NavSection label="Workspace" items={NAV} />
+              <NavSection label="Workspace" items={workspaceNav} />
               <NavSection label="DSP — EdTech" items={DSP_NAV} className="mt-6" />
               <NavSection label="Account" items={SETTINGS_NAV} className="mt-6" />
             </>
@@ -237,4 +249,5 @@ function IconClose(p){ return <svg {...svgProps(p)}><path d="M18 6 6 18M6 6l12 1
 function IconGradCap(p){ return <svg {...svgProps(p)}><path d="M22 10v6M2 10l10-5 10 5-10 5-10-5Z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>; }
 function IconReport(p){ return <svg {...svgProps(p)}><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><line x1="10" y1="9" x2="8" y2="9"/></svg>; }
 function IconBolt(p){ return <svg {...svgProps(p)}><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>; }
+function IconBot(p){ return <svg {...svgProps(p)}><rect x="4" y="8" width="16" height="11" rx="2.5"/><path d="M12 8V4M9 13.5h.01M15 13.5h.01M2 13v2M22 13v2"/><circle cx="12" cy="3.5" r="1"/></svg>; }
 function IconShield(p){ return <svg {...svgProps(p)}><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/></svg>; }
