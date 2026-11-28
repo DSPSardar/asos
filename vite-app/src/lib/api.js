@@ -210,6 +210,10 @@ export const agentBuilderAPI = {
   runTests:     (id, versionId = 'latest') => api.post(`/agents/${id}/tests/run`, { versionId }),
   testRuns:     (id, versionId) => api.get(`/agents/${id}/tests/runs`, { params: versionId ? { versionId } : {} }),
   testRun:      (id, runId) => api.get(`/agents/${id}/tests/runs/${runId}`),
+  publish:      (id, versionId, override = false) => api.post(`/agents/${id}/publish`, { versionId, override }),
+  rollback:     (id, versionId) => api.post(`/agents/${id}/rollback`, { versionId }),
+  pause:        (id) => api.post(`/agents/${id}/pause`),
+  resume:       (id) => api.post(`/agents/${id}/resume`),
 };
 
 export const todayAPI = {

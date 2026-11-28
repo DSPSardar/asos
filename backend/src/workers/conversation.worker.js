@@ -1064,7 +1064,8 @@ const handleInboundMessage = async (job) => {
     // farewell is skipped. It still sends for every other handoff reason, where
     // "a human will contact you" is the right and only thing to say.
     if (!paymentDetailsJustSent) {
-      const farewellMsg = tenant.aiConfig?.handoffMessage || DEFAULT_FAREWELL;
+      // aiResult.handoffFarewell is set only for Agent Builder agents.
+      const farewellMsg = tenant.aiConfig?.handoffMessage || aiResult.handoffFarewell || DEFAULT_FAREWELL;
       const r = await deliverWithNeverSilent({ tenant, conversation, tenantId, lead: { ...lead, contact }, phone: normalizedPhone, inboundMessage,
         content: farewellMsg, tokensUsed: 0, rawResponse: null, retry: null });
       handoffOutbound = handoffOutbound || !!r?.sent;

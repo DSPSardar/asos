@@ -18,6 +18,10 @@ const { guardAiStageTransition } = require('./agent-guards/won-guard');
 const enrolledSupport = require('./agent-guards/enrolled-support');
 const escalation = require('./agent-guards/escalation');
 const { languageInstruction } = require('../utils/language');
+const { applyAgentPrompt } = require('../modules/agent-builder/agentBuilder.resolve');
+// Business-neutral prompts for Agent Builder agents. Used only when
+// aiConfig.agentBuilder === true, which a stored AiConfig row never is.
+const builderPrompts = require('../modules/agent-builder/agentBuilder.prompts');
 
 // Bounded on purpose. The SDK defaults to a 10-minute timeout with 2 automatic
 // retries, so a single stalled call could pin a worker job for ~30 minutes —
@@ -257,7 +261,9 @@ ${welcomeVoiceAlreadySent ? '\nNOTE: A personal welcome voice note from Sardar (
 
 const runQualifier = async ({ tenantId, aiConfig, lead, contact, messageHistory, earlierSummary = null, newMessage, welcomeVoiceAlreadySent = false, isFirstReplyAfterWelcomeVoice = false }) => {
   const t0 = Date.now();
-  const system = buildQualifierPrompt(aiConfig, lead, contact, welcomeVoiceAlreadySent, isFirstReplyAfterWelcomeVoice);
+  const system = aiConfig.agentBuilder
+    ? builderPrompts.buildQualifierPrompt(aiConfig, lead, contact)
+    : buildQualifierPrompt(aiConfig, lead, contact, welcomeVoiceAlreadySent, isFirstReplyAfterWelcomeVoice);
   const history = toChatHistory(messageHistory, 15, earlierSummary, newMessage);
 
   let raw = '';
@@ -576,7 +582,9 @@ const runCloser = async ({ tenantId, aiConfig, lead, contact, messageHistory, ea
   // history is now a bounded window, and counting only the window would pull
   // a long-running lead back into the Phase 1 script.
   const messageCount = (contactMessageCount ?? (messageHistory || []).filter((m) => m.sender === 'CONTACT').length) + 1;
-  const system = buildCloserPrompt(aiConfig, lead, contact, qualifierOutput, messageCount, resolvedQAs, welcomeVoiceAlreadySent, isFirstReplyAfterWelcomeVoice, leadLanguage);
+  const system = aiConfig.agentBuilder
+    ? builderPrompts.buildCloserPrompt(aiConfig, lead, contact, qualifierOutput, messageCount, resolvedQAs)
+    : buildCloserPrompt(aiConfig, lead, contact, qualifierOutput, messageCount, resolvedQAs, welcomeVoiceAlreadySent, isFirstReplyAfterWelcomeVoice, leadLanguage);
 
   const history = toChatHistory(messageHistory, 20, earlierSummary, newMessage);
 
@@ -612,7 +620,10 @@ const runCloser = async ({ tenantId, aiConfig, lead, contact, messageHistory, ea
   }
 
   const rawReplyMessage = String(parsed.reply_message || '').slice(0, 1000);
-  const blocked = containsOutOfScopeOffer(rawReplyMessage);
+  // The out-of-scope veto (and its fixed replacement text) is specific to the
+  // business the original prompts were written for; a builder agent's own
+  // rules and test sheet govern what it may offer.
+  const blocked = !aiConfig.agentBuilder && containsOutOfScopeOffer(rawReplyMessage);
   if (blocked) {
     logger.warn({ leadId: lead.id, raw: rawReplyMessage }, '🚫 Closer reply vetoed — contained discount/installment/out-of-scope offer');
   }
@@ -766,8 +777,12 @@ const staticResult = ({ lead, reply, action, handoffReason, mode, tokens = 0, mo
 // (the bounded-window loader). Both optional: callers that pass a plain
 // history keep the historical behaviour.
 const processMessage = async ({ tenantId, lead, contact, conversation, newMessage, messageHistory, earlierSummary = null, contactMessageCount = null, handedBackToAI = false, welcomeVoiceAlreadySent = false, lastInboundSentiment = null, leadLanguage = null }) => {
-  const aiConfig = await prisma.aiConfig.findUnique({ where: { tenantId } });
-  if (!aiConfig) throw new Error(`No AI config found for tenant ${tenantId}`);
+  const storedAiConfig = await prisma.aiConfig.findUnique({ where: { tenantId } });
+  if (!storedAiConfig) throw new Error(`No AI config found for tenant ${tenantId}`);
+  // Agent Builder: returns storedAiConfig itself unless this tenant has the
+  // feature on AND a published agent (never for the DSP tenant) — see
+  // modules/agent-builder/agentBuilder.resolve.js.
+  const aiConfig = await applyAgentPrompt(tenantId, storedAiConfig);
 
   // ── 0. HARD ESCALATION (independent of the dashboard toggles) ─────
   // Refund/dispute/chargeback, complaint/legal/FBR/fraud, or an explicit ask
@@ -776,20 +791,22 @@ const processMessage = async ({ tenantId, lead, contact, conversation, newMessag
   const hard = escalation.detectHardEscalation(newMessage);
   if (hard.escalate) {
     logger.info({ leadId: lead.id, kind: hard.kind }, '🛡 Hard escalation → handoff');
-    return staticResult({
+    const escalated = staticResult({
       lead,
       // Only a human/Sardar request gets Sardar's number; disputes and
-      // complaints get the configured farewell from the worker.
-      reply: hard.kind === 'human_requested' ? escalation.HUMAN_REQUEST_REPLY : null,
+      // complaints get the configured farewell from the worker. A builder
+      // agent never sends that number: it hands off with its own farewell.
+      reply: hard.kind === 'human_requested' && !aiConfig.agentBuilder ? escalation.HUMAN_REQUEST_REPLY : null,
       action: 'handoff',
-      handoffReason: hard.reason,
+      handoffReason: aiConfig.agentBuilder ? builderPrompts.hardHandoffReason(hard.kind) : hard.reason,
       mode: `hard_escalation:${hard.kind}`,
     });
+    return aiConfig.agentBuilder ? { ...escalated, handoffFarewell: builderPrompts.HANDOFF_FAREWELL } : escalated;
   }
 
   // ── 0b. ENROLLED-STUDENT MODE ─────────────────────────────────────
   // A paid Mastery student gets the support persona, never the sales prompt.
-  if (enrolledSupport.isEnrolledStudent(lead)) {
+  if (!aiConfig.agentBuilder && enrolledSupport.isEnrolledStudent(lead)) {
     const support = await runSupportReply({ tenantId, lead, messageHistory, earlierSummary, newMessage, leadLanguage });
     const result = staticResult({
       lead,
@@ -917,7 +934,9 @@ const processMessage = async ({ tenantId, lead, contact, conversation, newMessag
       // These strings are sent verbatim without the model seeing PRODUCT
       // CONTEXT, so they must never state a course fact — no price, no
       // duration. Acknowledge and keep the lead talking; nothing more.
-      const fallbackReply = qualifierOutput.is_price_objection
+      const fallbackReply = aiConfig.agentBuilder
+        ? builderPrompts.CLOSER_FALLBACK_REPLY
+        : qualifierOutput.is_price_objection
         ? 'Bilkul samajh sakta hun — ye ek investment hai jo aapko aage le jaye. Kya main thodi aur detail share karun? 😊'
         : 'Shukriya message ke liye! Aap ka koi sawal ho to zaroor poochein — main yahan hun. 😊';
       closerOutput = {
@@ -947,7 +966,9 @@ const processMessage = async ({ tenantId, lead, contact, conversation, newMessag
   if (forceHandoff) {
     action = 'handoff';
     handoffReason = rulesHandoffReason
-      || `Lead confirmed enrollment (score=${qualifierOutput.score}, intent=${qualifierOutput.intent})`;
+      || (aiConfig.agentBuilder
+        ? `Customer confirmed they want to go ahead (score=${qualifierOutput.score}, intent=${qualifierOutput.intent})`
+        : `Lead confirmed enrollment (score=${qualifierOutput.score}, intent=${qualifierOutput.intent})`);
   } else if (closerError) {
     action = 'handoff';
     handoffReason = `Closer AI failed: ${closerError}`;
@@ -1054,6 +1075,8 @@ const processMessage = async ({ tenantId, lead, contact, conversation, newMessag
     closerMs:          closerOutput?._ms || 0,
     qualifierModel:    QUALIFIER_MODEL,
     closerModel:       CLOSER_MODEL,
+    // Builder agents only: the neutral goodbye the worker sends on handoff.
+    ...(aiConfig.agentBuilder ? { handoffFarewell: builderPrompts.HANDOFF_FAREWELL } : {}),
   };
 };
 

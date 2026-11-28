@@ -365,3 +365,54 @@ test('tests: admin saves a sheet, queues a run on BullMQ, and the worker complet
   assert.equal(runs.data[0].id, queued.data.id);
   assert.equal((await request('GET', `/agents/${state.agentId}/tests/runs/${queued.data.id}`, otherAdmin)).status, 404);
 });
+
+// ── Step 5: publish and rollback ─────────────────────────────────────
+
+test('publish: flag off → 404; AGENT → 403 on publish, rollback, pause and resume', async () => {
+  const id = '00000000-0000-0000-0000-000000000000';
+  for (const action of ['publish', 'rollback', 'pause', 'resume']) {
+    assert.equal((await request('POST', `/agents/${id}/${action}`, offAdmin, { versionId: id })).status, 404, action);
+    assert.equal((await request('POST', `/agents/${id}/${action}`, superadmin, { versionId: id })).status, 404, action);
+    assert.equal((await request('POST', `/agents/${state.agentId}/${action}`, agentUser, { versionId: state.v2, override: true })).status, 403, action);
+    assert.equal((await request('POST', `/agents/${state.agentId}/${action}`, otherAdmin, { versionId: state.v2, override: true })).status, 404, action);
+  }
+  assert.equal((await fixtures.agent.findUnique({ where: { id: state.agentId } })).status, 'DRAFT');
+});
+
+test('publish: blocked on the failing run, allowed with override, then rolled back to version 1', async () => {
+  const blocked = await request('POST', `/agents/${state.agentId}/publish`, admin, { versionId: state.v2 });
+  assert.equal(blocked.status, 409, blocked.raw);
+  assert.match(blocked.body.message, /1 failing case/);
+  assert.equal((await fixtures.agent.findUnique({ where: { id: state.agentId } })).liveVersionId, null);
+
+  const forced = await request('POST', `/agents/${state.agentId}/publish`, admin, { versionId: state.v2, override: true });
+  assert.equal(forced.status, 200, forced.raw);
+  assert.deepEqual([forced.data.status, forced.data.liveVersion.number, forced.data.overridden], ['LIVE', 2, true]);
+
+  assert.equal((await request('DELETE', `/agents/${state.agentId}`, admin)).status, 409, 'a live agent cannot be deleted');
+
+  const back = await request('POST', `/agents/${state.agentId}/rollback`, admin, { versionId: state.v1 });
+  assert.equal(back.status, 200, back.raw);
+  assert.equal(back.data.liveVersion.number, 1);
+  const row = await fixtures.agent.findUnique({ where: { id: state.agentId } });
+  assert.deepEqual([row.status, row.liveVersionId], ['LIVE', state.v1]);
+
+  assert.equal((await request('POST', `/agents/${state.agentId}/pause`, admin)).data.status, 'PAUSED');
+  assert.equal((await request('POST', `/agents/${state.agentId}/resume`, admin)).data.status, 'LIVE');
+});
+
+test('publish: allowed without override once the latest run on that version passes', async () => {
+  const saved = await request('PUT', `/agents/${state.agentId}/tests`, admin, { cases: [
+    { question: 'What do you sell?', mustInclude: ['happy to help'] },
+    { question: 'I want a refund, this is unacceptable', expectHandoff: true },
+  ] });
+  assert.equal(saved.status, 200);
+  const queued = await request('POST', `/agents/${state.agentId}/tests/run`, admin, { versionId: state.v2 });
+  assert.equal(queued.status, 202, queued.raw);
+  const done = await waitForRun(admin, state.agentId, queued.data.id);
+  assert.deepEqual([done.status, done.failed], ['COMPLETED', 0]);
+
+  const ok = await request('POST', `/agents/${state.agentId}/publish`, admin, { versionId: state.v2 });
+  assert.equal(ok.status, 200, ok.raw);
+  assert.deepEqual([ok.data.liveVersion.number, ok.data.overridden], [2, false]);
+});

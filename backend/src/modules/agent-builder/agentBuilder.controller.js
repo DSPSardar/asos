@@ -38,4 +38,13 @@ const runTests = handle(async (req, res) => success(res, await tests.startRun(re
 const listRuns = handle(async (req, res) => success(res, await tests.listRuns(req.tenantId, req.params.id, { versionId: req.query.versionId || null })));
 const getRun   = handle(async (req, res) => success(res, await tests.getRun(req.tenantId, req.params.id, req.params.runId)));
 
-module.exports = { getTests, putTests, runTests, listRuns, getRun, sandbox, sandboxUsage, access, templates, list, getOne, create, rename, remove, versions, version, saveVersion };
+// Publish / rollback / pause / resume — the only actions that change what
+// customers receive. Admin-only (see routes).
+const pub = require('./agentBuilder.publish');
+const by = (req) => ({ userId: req.user.id });
+const publish  = handle(async (req, res) => success(res, await pub.publish(req.tenantId, req.params.id, req.body || {}, by(req)), 'Version published'));
+const rollback = handle(async (req, res) => success(res, await pub.rollback(req.tenantId, req.params.id, req.body || {}, by(req)), 'Rolled back'));
+const pause    = handle(async (req, res) => success(res, await pub.pause(req.tenantId, req.params.id, by(req)), 'Agent paused'));
+const resume   = handle(async (req, res) => success(res, await pub.resume(req.tenantId, req.params.id, by(req)), 'Agent resumed'));
+
+module.exports = { publish, rollback, pause, resume, getTests, putTests, runTests, listRuns, getRun, sandbox, sandboxUsage, access, templates, list, getOne, create, rename, remove, versions, version, saveVersion };
