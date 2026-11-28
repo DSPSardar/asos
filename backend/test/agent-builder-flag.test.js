@@ -98,3 +98,12 @@ test('PUT /settings cannot turn the flag off either once an operator has set it'
   await settingsService.updateSettings(ACME, { settings: { agentBuilderEnabled: false, adminPhone: 'changed' } });
   assert.deepEqual(stored(ACME), { adminPhone: 'changed', agentBuilderEnabled: true });
 });
+
+test('the admin tenant list reports the switch state, and marks the DSP tenant as locked', async () => {
+  await flag.setAgentBuilderFlag(ACME, true);
+  stored(DSP).agentBuilderEnabled = true; // hand-edited in the database
+  const { tenants } = await adminService.listTenants({});
+  const byId = Object.fromEntries(tenants.map((t) => [t.id, t.agentBuilder]));
+  assert.deepEqual(byId[ACME], { enabled: true, locked: false });
+  assert.deepEqual(byId[DSP], { enabled: false, locked: true });
+});
