@@ -89,10 +89,11 @@ const createAgent = async (tenantId, { name, templateKey }, { userId = null } = 
         createdBy: userId, note: `Created from the ${template.name} template`,
       },
     });
-    for (const tc of Array.isArray(template.sampleTests) ? template.sampleTests : []) {
+    const starters = Array.isArray(template.sampleTests) ? template.sampleTests : [];
+    for (const [position, tc] of starters.entries()) {
       await tx.agentTestCase.create({
         data: {
-          tenantId, agentId: created.id, question: tc.question,
+          tenantId, agentId: created.id, position, question: tc.question,
           mustInclude: tc.mustInclude || [], mustNotInclude: tc.mustNotInclude || [],
           expectHandoff: tc.expectHandoff === true,
         },

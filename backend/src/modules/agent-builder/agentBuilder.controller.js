@@ -30,4 +30,12 @@ const saveVersion = handle(async (req, res) => created(res, await svc.createVers
 const sandbox      = handle(async (req, res) => success(res, await svc.sandboxTurn(req.agentBuilderTenant, req.params.id, req.body || {})));
 const sandboxUsage = handle(async (req, res) => success(res, await svc.sandboxUsage(req.agentBuilderTenant)));
 
-module.exports = { sandbox, sandboxUsage, access, templates, list, getOne, create, rename, remove, versions, version, saveVersion };
+// Test sheet. Runs are queued; the worker fills in the result.
+const tests = require('./agentBuilder.tests');
+const getTests = handle(async (req, res) => success(res, await tests.listCases(req.tenantId, req.params.id)));
+const putTests = handle(async (req, res) => success(res, await tests.replaceCases(req.tenantId, req.params.id, req.body || {}), 'Test sheet saved'));
+const runTests = handle(async (req, res) => success(res, await tests.startRun(req.agentBuilderTenant, req.params.id, req.body || {}, { userId: req.user.id }), 'Test run queued', 202));
+const listRuns = handle(async (req, res) => success(res, await tests.listRuns(req.tenantId, req.params.id, { versionId: req.query.versionId || null })));
+const getRun   = handle(async (req, res) => success(res, await tests.getRun(req.tenantId, req.params.id, req.params.runId)));
+
+module.exports = { getTests, putTests, runTests, listRuns, getRun, sandbox, sandboxUsage, access, templates, list, getOne, create, rename, remove, versions, version, saveVersion };

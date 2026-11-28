@@ -205,6 +205,11 @@ export const agentBuilderAPI = {
   saveVersion: (id, data) => api.post(`/agents/${id}/versions`, data),
   sandbox:      (id, data) => api.post(`/agents/${id}/sandbox`, data, { timeout: 60000 }),
   sandboxUsage: () => api.get('/agents/sandbox/usage'),
+  tests:        (id) => api.get(`/agents/${id}/tests`),
+  saveTests:    (id, cases) => api.put(`/agents/${id}/tests`, { cases }),
+  runTests:     (id, versionId = 'latest') => api.post(`/agents/${id}/tests/run`, { versionId }),
+  testRuns:     (id, versionId) => api.get(`/agents/${id}/tests/runs`, { params: versionId ? { versionId } : {} }),
+  testRun:      (id, runId) => api.get(`/agents/${id}/tests/runs/${runId}`),
 };
 
 export const todayAPI = {

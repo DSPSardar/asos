@@ -7,10 +7,12 @@ import { PageHeader } from '@pages/Layout';
 import BuilderForm, { cleanDraft, emptyDraft, incompleteSteps, STEPS } from '@components/agent-builder/BuilderForm';
 import VersionsTab from '@components/agent-builder/VersionsTab';
 import SandboxPanel from '@components/agent-builder/SandboxPanel';
+import TestsTab from '@components/agent-builder/TestsTab';
 import { Banner, StatusBadge, btn, errMsg, field, unwrap } from '@components/agent-builder/ui';
 
 const TABS = [
   { key: 'builder', label: 'Builder' },
+  { key: 'tests', label: 'Tests' },
   { key: 'versions', label: 'Versions' },
 ];
 
@@ -176,6 +178,8 @@ export default function AgentBuilderAgent() {
             </aside>
           </div>
         )}
+
+        {tab === 'tests' && agent && <TestsTab agent={agent} versions={versions} canEdit={canEdit} />}
 
         {tab === 'versions' && agent && (
           <VersionsTab agent={agent} versions={versions} onLoadIntoBuilder={canEdit ? loadIntoBuilder : null} />

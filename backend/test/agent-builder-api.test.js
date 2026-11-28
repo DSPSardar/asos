@@ -146,6 +146,7 @@ before(async () => {
 
 after(async () => {
   server?.close();
+  await require('../src/workers/agentTest.worker').stop().catch(() => {});
   await fixtures.$disconnect();
   // The app keeps Redis handles open — see tenant-isolation.test.js.
   setImmediate(() => process.exit(process.exitCode ?? 0));
@@ -306,4 +307,69 @@ test('sandbox: the daily cap returns 429; another tenant cannot use this agent',
 
   assert.equal((await request('POST', `/agents/${state.agentId}/sandbox`, otherAdmin, { message: 'Hi' })).status, 404);
   assert.equal((await request('POST', `/agents/${state.agentId}/sandbox`, admin, { message: '' })).status, 429, 'cap is checked first');
+});
+
+// ── Step 4: test sheet, queued on BullMQ ─────────────────────────────
+
+const waitForRun = async (user, agentId, runId) => {
+  for (let i = 0; i < 100; i += 1) {
+    const res = await request('GET', `/agents/${agentId}/tests/runs/${runId}`, user);
+    if (res.status === 200 && ['COMPLETED', 'FAILED'].includes(res.data.status)) return res.data;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  throw new Error('test run did not finish');
+};
+
+test('tests: flag off → 404 on every test-sheet route', async () => {
+  const id = '00000000-0000-0000-0000-000000000000';
+  for (const user of [offAdmin, superadmin]) {
+    for (const [method, path, body] of [
+      ['GET', `/agents/${id}/tests`], ['PUT', `/agents/${id}/tests`, { cases: [] }],
+      ['POST', `/agents/${id}/tests/run`, {}], ['GET', `/agents/${id}/tests/runs`], ['GET', `/agents/${id}/tests/runs/${id}`],
+    ]) {
+      assert.equal((await request(method, path, user, body)).status, 404, `${user.role} ${method} ${path}`);
+    }
+  }
+});
+
+test('tests: AGENT can read the sheet but cannot edit or run it', async () => {
+  const sheet = await request('GET', `/agents/${state.agentId}/tests`, agentUser);
+  assert.equal(sheet.status, 200);
+  assert.equal(sheet.data.length, 10);
+  assert.equal(sheet.data[0].question, TEMPLATES.find((t) => t.key === 'sales').sampleTests[0].question);
+
+  assert.equal((await request('PUT', `/agents/${state.agentId}/tests`, agentUser, { cases: [] })).status, 403);
+  assert.equal((await request('POST', `/agents/${state.agentId}/tests/run`, agentUser, {})).status, 403);
+  assert.equal((await request('GET', `/agents/${state.agentId}/tests`, otherAdmin)).status, 404);
+});
+
+test('tests: admin saves a sheet, queues a run on BullMQ, and the worker completes it under RLS', async () => {
+  require('../src/workers/agentTest.worker').start();
+
+  const saved = await request('PUT', `/agents/${state.agentId}/tests`, admin, { cases: [
+    { question: 'What do you sell?', mustInclude: ['happy to help'], mustNotInclude: ['guarantee'] },
+    { question: 'Is it in stock?', mustInclude: ['in stock today'] },
+    { question: 'I want a refund, this is unacceptable', expectHandoff: true },
+  ] });
+  assert.equal(saved.status, 200, saved.raw);
+  assert.equal(saved.data.length, 3);
+
+  const before = await rowCounts(tenantOn.id);
+  const queued = await request('POST', `/agents/${state.agentId}/tests/run`, admin, { versionId: state.v2 });
+  assert.equal(queued.status, 202, queued.raw);
+  assert.equal(queued.data.status, 'QUEUED');
+  assert.equal(queued.data.total, 3);
+  state.failingRunId = queued.data.id;
+
+  const done = await waitForRun(agentUser, state.agentId, queued.data.id);
+  assert.equal(done.status, 'COMPLETED');
+  assert.deepEqual([done.passed, done.failed, done.versionNumber], [2, 1, 2]);
+  assert.deepEqual(done.results.map((r) => r.passed), [true, false, true]);
+  assert.deepEqual(done.results[1].missing, ['in stock today']);
+  assert.equal(done.results[2].handoff, true);
+  assert.deepEqual(await rowCounts(tenantOn.id), before, 'no lead/contact/message rows');
+
+  const runs = await request('GET', `/agents/${state.agentId}/tests/runs`, admin);
+  assert.equal(runs.data[0].id, queued.data.id);
+  assert.equal((await request('GET', `/agents/${state.agentId}/tests/runs/${queued.data.id}`, otherAdmin)).status, 404);
 });
