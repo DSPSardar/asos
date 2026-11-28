@@ -54,7 +54,7 @@ test('a job description missing a part, or with an unknown part, is rejected', (
 test('buildSystemPrompt appends the product context, or a no-facts instruction when it is empty', () => {
   const compiledPrompt = compile.compilePrompt(SALES);
   const withContext = compile.buildSystemPrompt({ compiledPrompt, productContext: 'We sell handmade candles. Small: 500. Large: 900.' });
-  assert.ok(withContext.startsWith(`${compile.PLAYBOOK_PREAMBLE}\n\n${compiledPrompt}\n\n`));
+  assert.ok(withContext.startsWith(`${compiledPrompt}\n\n`));
   assert.ok(withContext.endsWith('We sell handmade candles. Small: 500. Large: 900.'));
   assert.ok(compile.buildSystemPrompt({ compiledPrompt, productContext: '  ' }).endsWith(compile.NO_PRODUCT_CONTEXT));
 });
