@@ -182,15 +182,8 @@ export default function AgentBuilderAgent() {
               )}
             </div>
 
-<<<<<<< HEAD
-            <aside className="xl:col-span-2">
-              {agent && <SandboxPanel agent={agent} versions={versions} dirty={dirty} />}
-=======
             <aside className="min-w-0 xl:col-span-2">
-              <div className="rounded-xl border border-dashed border-slate-800/80 p-4 text-sm text-slate-500">
-                The sandbox will appear here, so you can try the agent while you build it.
-              </div>
->>>>>>> feat/agent-builder-step2
+              {agent && <SandboxPanel agent={agent} versions={versions} dirty={dirty} />}
             </aside>
           </div>
         )}
