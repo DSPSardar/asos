@@ -3,7 +3,7 @@
 
 const prisma  = require('../../config/database');
 const bcrypt  = require('bcryptjs');
-const { setAgentBuilderFlag } = require('../agent-builder/agentBuilder.flag');
+const { setAgentBuilderFlag, isAgentBuilderEnabled, isProtectedTenant } = require('../agent-builder/agentBuilder.flag');
 
 const listTenants = async ({ search, plan, status, page = 1, limit = 20 }) => {
   const where = {
@@ -32,7 +32,14 @@ const listTenants = async ({ search, plan, status, page = 1, limit = 20 }) => {
     prisma.tenant.count({ where }),
   ]);
 
-  return { tenants, total };
+  // Agent Builder state for the Admin Panel switch. `locked` marks the tenant
+  // the feature can never be enabled for (the API refuses it too).
+  const withAgentBuilder = tenants.map((t) => ({
+    ...t,
+    agentBuilder: { enabled: isAgentBuilderEnabled(t), locked: isProtectedTenant(t.id) },
+  }));
+
+  return { tenants: withAgentBuilder, total };
 };
 
 const getTenant = async (tenantId) => {

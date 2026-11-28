@@ -378,6 +378,7 @@ export const adminAPI = {
   reject:      (id)     => api.post(`/admin/tenants/${id}/reject`),
   updateAdmin: (id, data) => api.put(`/admin/tenants/${id}/admin`, data),
   deleteAccount:(id)    => api.delete(`/admin/tenants/${id}`),
+  setAgentBuilder: (id, enabled) => api.put(`/admin/tenants/${id}/agent-builder`, { enabled }),
   metrics:     ()       => api.get('/admin/metrics'),
 
   // Bank-transfer payment review. approve() is what activates the plan and

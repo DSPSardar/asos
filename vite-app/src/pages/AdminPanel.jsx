@@ -288,6 +288,26 @@ export default function AdminPanel() {
     }
   };
 
+  // Agent Builder is off for every tenant until switched on here. The API
+  // refuses the protected tenant, and the row shows it as unavailable.
+  const handleAgentBuilder = async (tenant) => {
+    const enable = !tenant.agentBuilder?.enabled;
+    const question = enable
+      ? `Turn the Agent Builder ON for "${tenant.name}"?\n\nTheir team will see "Agent Builder" in the sidebar and can build, test and publish their own WhatsApp agent.`
+      : `Turn the Agent Builder OFF for "${tenant.name}"?\n\nIt disappears from their sidebar, and any published agent stops answering: their customers are answered by their previous AI settings again.`;
+    if (!window.confirm(question)) return;
+    setActing(tenant.id);
+    try {
+      await adminAPI.setAgentBuilder(tenant.id, enable);
+      showToast(`✅ Agent Builder ${enable ? 'enabled' : 'disabled'} for "${tenant.name}"`);
+      load();
+    } catch (e) {
+      showToast(e.message || 'Could not change the Agent Builder setting', true);
+    } finally {
+      setActing(null);
+    }
+  };
+
   const handleReject = async (id, name) => {
     if (!window.confirm(`Reject "${name}"? This will suspend the account.`)) return;
     setActing(id);
@@ -421,6 +441,7 @@ export default function AdminPanel() {
                 <th className="px-4 py-3">Admin</th>
                 <th className="px-4 py-3">Plan</th>
                 <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3">Agent Builder</th>
                 <th className="px-4 py-3">Leads</th>
                 <th className="px-4 py-3">Registered</th>
                 <th className="px-4 py-3 text-right">Actions</th>
@@ -437,6 +458,7 @@ export default function AdminPanel() {
                   onEdit={()    => setEditTenant(t)}
                   onDelete={()  => setDeleteTenant(t)}
                   onPlanChange={(plan) => handlePlanChange(t, plan)}
+                  onAgentBuilder={() => handleAgentBuilder(t)}
                 />
               ))}
             </tbody>
@@ -455,7 +477,7 @@ export default function AdminPanel() {
 
 // ── Sub-components ──────────────────────────────────────────────────────────
 
-function TenantRow({ tenant, acting, onApprove, onReject, onEdit, onDelete, onPlanChange }) {
+function TenantRow({ tenant, acting, onApprove, onReject, onEdit, onDelete, onPlanChange, onAgentBuilder }) {
   const adminUser = tenant.users?.[0];
   const isPending = tenant.status === 'PENDING_APPROVAL';
 
@@ -485,6 +507,27 @@ function TenantRow({ tenant, acting, onApprove, onReject, onEdit, onDelete, onPl
         </select>
       </td>
       <td className="px-4 py-3"><StatusBadge status={tenant.status} /></td>
+      <td className="px-4 py-3">
+        {tenant.agentBuilder?.locked ? (
+          <span className="text-xs text-slate-500" title="The Agent Builder cannot be enabled for this tenant">Not available</span>
+        ) : (
+          <button
+            type="button"
+            role="switch"
+            aria-checked={!!tenant.agentBuilder?.enabled}
+            aria-label={`Agent Builder for ${tenant.name}`}
+            disabled={acting}
+            onClick={onAgentBuilder}
+            className={`rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-50 ${
+              tenant.agentBuilder?.enabled
+                ? 'border-emerald-500/30 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
+                : 'border-slate-700/50 bg-surface2/40 text-slate-400 hover:border-indigo-500/40 hover:text-indigo-300'
+            }`}
+          >
+            {tenant.agentBuilder?.enabled ? 'On' : 'Off'}
+          </button>
+        )}
+      </td>
       <td className="px-4 py-3 text-slate-400">{tenant._count?.leads ?? 0}</td>
       <td className="px-4 py-3 text-slate-400">{timeAgo(tenant.createdAt)}</td>
       <td className="px-4 py-3">
