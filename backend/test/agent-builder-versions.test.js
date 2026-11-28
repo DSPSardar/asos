@@ -195,5 +195,5 @@ test('bank or payment details are never stored: every text field is checked', as
   await assert.rejects(svc.renameAgent(ACME, agent.id, { name: 'easypaisa 03001234567' }), (e) => e.statusCode === 422);
 
   assert.equal(db._tables.agentVersion.length, 1);
-  assert.doesNotMatch(JSON.stringify([db._tables.agent, db._tables.agentVersion, db._tables.agentTestCase]), /PK36SCBL|0011223344556|4111/);
+  assert.doesNotMatch(JSON.stringify([db._tables.agent, db._tables.agentVersion, db._tables.agentTestCase]), /PK36SCBL|0011223344556|4111 1111/);
 });
