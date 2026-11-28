@@ -37,6 +37,7 @@ const contentStudioRoutes = require('./modules/content-studio/content-studio.rou
 const reportsRoutes = require('./modules/reports/reports.routes');
 const automationsRoutes = require('./modules/automations/automations.routes');
 const todayRoutes = require('./modules/today/today.routes');
+const agentBuilderRoutes = require('./modules/agent-builder/agentBuilder.routes');
 const mcpRoutes = require('./modules/mcp/mcp.routes');
 const webhookRoutes      = require('./webhooks/webhook.routes');
 const twilioVoiceWebhook = require('./webhooks/twilio.webhook');
@@ -268,6 +269,8 @@ const createApp = () => {
   app.use(`${v1}/reports`,        reportsRoutes);
   app.use(`${v1}/automations`,    automationsRoutes);
   app.use(`${v1}/today`,          todayRoutes);
+  // Agent Builder — 404 for every tenant without settings.agentBuilderEnabled
+  app.use(`${v1}/agents`,         agentBuilderRoutes);
   if (devRoutes) {
     app.use(`${v1}/dev`,          devRoutes);
     logger.warn('[MOCK MODE] Dev routes mounted at /api/v1/dev — WHATSAPP_MOCK=true');

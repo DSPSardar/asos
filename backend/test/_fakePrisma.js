@@ -134,6 +134,7 @@ const makeDb = () => {
     if (model === 'lead') { row.stage = row.stage || 'NEW'; row.qualificationData = row.qualificationData || {}; row.aiScore = row.aiScore ?? 0; }
     if (model === 'conversation') { row.status = row.status || 'ACTIVE'; row.aiEnabled = row.aiEnabled ?? true; row.paymentProofDetected = row.paymentProofDetected ?? false; }
     if (model === 'automationRun') { row.step = row.step ?? 1; }
+    if (model === 'agent') { row.status = row.status || 'DRAFT'; row.liveVersionId = row.liveVersionId ?? null; }
     if (model === 'contact') { row.optIn = row.optIn ?? false; row.sentWelcomeVoice = row.sentWelcomeVoice ?? false; }
     return row;
   };
@@ -199,6 +200,8 @@ const installFakePrisma = () => {
     sadd: async () => 1, smembers: async () => [], srem: async () => 1, expire: async () => 1, hgetall: async () => ({}), hset: async () => 1, hdel: async () => 1,
     _store: store,
   };
+  fakeRedis.incrby = async (k, n) => { const v = Number(store.get(k) || 0) + Number(n); store.set(k, String(v)); return v; };
+  db._redis = fakeRedis;
   require.cache[redisPath] = { id: redisPath, filename: redisPath, loaded: true, exports: fakeRedis };
   return db;
 };
