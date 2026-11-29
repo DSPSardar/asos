@@ -72,6 +72,7 @@ const previewDataFor = (url = '') => {
     };
   }
   if (path === '/settings') return { name: 'ASOS Demo Workspace', mockMode: true };
+  if (path === '/users') return [{ id: 'demo-user', fullName: 'Demo User', email: 'demo@example.com', role: 'TENANT_ADMIN', isActive: true, lastLoginAt: null }];
   if (path === '/ai/knowledge-gaps') return { gaps: [] };
 
   // Returning null lets pages keep their built-in chart/demo constants.

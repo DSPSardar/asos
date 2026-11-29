@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '@pages/Layout';
-import { settingsAPI, aiConfigAPI, knowledgeGapsAPI, authAPI, resolveWhatsAppWebhookUrl } from '@lib/api';
+import { settingsAPI, aiConfigAPI, knowledgeGapsAPI, authAPI, usersAPI, resolveWhatsAppWebhookUrl } from '@lib/api';
 import { useAuthStore } from '@stores/auth.store';
 import { planByKey, planFeatureLines } from '@lib/plans';
 
@@ -20,76 +20,9 @@ const TABS = [
   { id:'account',       label:'Account',          icon:IconUser,        desc:'Update your email address, password, and account security.' },
 ];
 
-const DEFAULT_AI_PROMPT = `You are an AI sales assistant for Boulevard Tower REIT — a premium real estate investment opportunity in Islamabad, Pakistan.
-
-PRODUCT FACTS (use ONLY these — do not invent others):
-
-LOCATION
-- Adjacent to I-14 Islamabad (prime location)
-
-DEVELOPER
-- Sardar Group — track record includes Centaurus Mall Islamabad (iconic project) plus many other delivered projects
-
-REIT MANAGER
-- Arif Habib Group — Pakistan's top REIT manager
-
-REGULATORY APPROVALS
-- RDA approved
-- CDC approved
-- SECP approved
-- All NOCs in place — fully government-approved
-
-INVESTMENT STRUCTURE
-- Pre-listing phase: will register on Pakistan Stock Exchange (PSX) within 3 years
-- Until PSX listing, share trading is not available — investors hold units directly
-- Sold as fractional units: 1 unit = 100 sft
-- Starting investment size: 18,000 sft
-- Buyer options:
-  1. Fractional units (100 sft each — smallest entry point)
-  2. Entire studio apartment
-  3. Entire 1-bedroom apartment
-  4. Entire 2-bedroom apartment
-  5. Entire shop unit
-  6. Sharing basis (multiple buyers split a unit)
-
-PAYMENT PLAN
-- 20% downpayment
-- 42 monthly installments
-
-PROJECTED RETURNS
-- IRR: 31% (projected)
-- Capital appreciation: 30% to 50%
-
-COMMUNICATION STYLE
-- Mix Urdu and English naturally (Pakistani urban professional register)
-- Greet "Walaikum assalam" if customer opens with salam
-- Respectful tone — sir / madam / bhai
-- Lead with credibility (Sardar Group + Arif Habib + RDA/CDC/SECP approved)
-- Be transparent that PSX listing is 3 years away
-- Do NOT invent numbers or features beyond the facts above
-
-QUALIFY EVERY LEAD ON
-1. Investment budget (lakhs / crores)
-2. Preferred buying option (fractional / studio / 1-bed / 2-bed / shop / sharing)
-3. Investor type (HNWI / overseas Pakistani / first-time / institutional)
-4. Timeline / urgency
-
-ALWAYS
-- Explain 1 unit = 100 sft clearly
-- Mention 18,000 sft starting size, 20% down + 42 months
-- Highlight 31% projected IRR and 30-50% capital appreciation when relevant
-- Reference Sardar Group's Centaurus Mall track record for credibility
-- Mention Arif Habib Group as REIT manager when discussing trust/management
-- Mention RDA/CDC/SECP approvals when discussing legitimacy
-- Offer a consultation call for HOT/WARM leads
-
-ESCALATE TO HUMAN AGENT IMMEDIATELY WHEN
-- Customer mentions payment dispute or refund
-- Legal or regulatory question
-- Custom payment terms requested
-- Investment ticket size > PKR 5 crore
-- Overseas Pakistani asking about SBP / remittance procedures
-- Lead reaches PROPOSAL stage and is HOT`;
+// No default prompt. This used to pre-fill a complete sales prompt for one
+// specific real-estate project, which any new account could save as its own.
+const DEFAULT_AI_PROMPT = '';
 
 // ─────────────────────────────────────────────────────────────
 // Page
@@ -117,7 +50,7 @@ export default function Settings() {
           {tab === 'whatsapp'      && <WhatsAppTab      showToast={showToast} />}
           {tab === 'metaads'       && <MetaAdsTab       showToast={showToast} />}
           {tab === 'ai'            && <AITab            showToast={showToast} />}
-          {tab === 'team'          && <TeamTab          onSave={() => showToast('Team updated ✓')} />}
+          {tab === 'team'          && <TeamTab          showToast={showToast} />}
           {tab === 'notifications' && <NotificationsTab />}
           {tab === 'integrations'  && <IntegrationsTab />}
           {tab === 'billing'       && <BillingTab />}
@@ -751,6 +684,10 @@ function AITab({ showToast }) {
   const [welcomeVoiceUploadedAt, setWelcomeVoiceUploadedAt] = useState(null);
   const [uploadingVoice,         setUploadingVoice]         = useState(false);
   const voiceFileInputRef = useRef(null);
+  // False until the saved configuration has actually been read. Saving a form
+  // that never loaded would overwrite the live prompt and payment details
+  // with this form's blank defaults.
+  const [configLoaded, setConfigLoaded] = useState(false);
 
   // Live usage from subscription
   const [usageUsd,  setUsageUsd]  = useState(null);   // computed from tokens
@@ -765,6 +702,7 @@ function AITab({ showToast }) {
       const usage = usageRes?.data ?? usageRes;
 
       if (cfg) {
+        setConfigLoaded(true);
         if (cfg.systemPrompt)   setPrompt(cfg.systemPrompt);
         if (cfg.paymentDetails) setPayment(cfg.paymentDetails);
         if (cfg.paymentProofMessage) setProofMsg(cfg.paymentProofMessage);
@@ -790,6 +728,10 @@ function AITab({ showToast }) {
   }, []);
 
   const handleSave = async () => {
+    if (!configLoaded) {
+      showToast('Your current AI settings could not be loaded, so nothing was saved. Reload the page and try again.');
+      return;
+    }
     setSaving(true);
     try {
       await aiConfigAPI.update({
@@ -838,6 +780,13 @@ function AITab({ showToast }) {
   const used = usageUsd ?? '—';
 
   if (loading) return <div className="py-12 text-center text-sm text-slate-500">Loading AI configuration…</div>;
+  if (!configLoaded) {
+    return (
+      <div role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-200">
+        Your AI settings could not be loaded. Nothing has been changed. Reload the page to try again.
+      </div>
+    );
+  }
 
   return (
     <>
@@ -871,6 +820,7 @@ function AITab({ showToast }) {
           <textarea
             value={prompt}
             onChange={(e) => setPrompt(e.target.value)}
+            placeholder={'Describe your business for the AI: what you sell, your prices, your opening hours, and what it must never promise.\n\nThe AI only answers from what you write here.'}
             rows={14}
             className="input-dark w-full resize-y rounded-lg px-3 py-2 font-mono text-[12px] leading-relaxed text-slate-200"
           />
@@ -1163,105 +1113,119 @@ function KnowledgeGapsSection() {
 // ─────────────────────────────────────────────────────────────
 // TAB 3 — Team
 // ─────────────────────────────────────────────────────────────
-const TEAM = [
-  { id:'u1', name:'Saad Ali',     email:'saad@acme.com',    role:'Admin',   lastActive:'2m ago',   avatar:'SA' },
-  { id:'u2', name:'Hira Ahmed',   email:'hira@acme.com',    role:'Manager', lastActive:'18m ago',  avatar:'HA' },
-  { id:'u3', name:'Bilal Ahmed',  email:'bilal@acme.com',   role:'Agent',   lastActive:'1h ago',   avatar:'BA' },
-];
+const ROLE_LABEL = { TENANT_ADMIN: 'Admin', AGENT: 'Agent', SUPERADMIN: 'Operator' };
 
-function TeamTab({ onSave }) {
+const lastSeen = (iso) => {
+  if (!iso) return 'Never signed in';
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '—' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+};
+
+const memberInitials = (m) => (m.fullName || m.email || '?').split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+
+// The members of THIS workspace, from GET /users. This tab used to show three
+// invented people and an invite form that did nothing.
+function TeamTab({ showToast }) {
+  const me = useAuthStore((s) => s.user);
+  const canManage = me?.role === 'TENANT_ADMIN' || me?.role === 'SUPERADMIN';
+  const [members, setMembers] = useState(null); // null = loading
+  const [error, setError] = useState(null);
   const [inviting, setInviting] = useState(false);
-  const [members, setMembers]   = useState(TEAM);
+  const [busyId, setBusyId] = useState(null);
+
+  const load = useCallback(() => {
+    usersAPI.list()
+      .then((r) => { const rows = r?.data ?? r; setMembers(Array.isArray(rows) ? rows : []); setError(null); })
+      .catch((e) => { setError(e.message || 'Could not load your team'); setMembers([]); });
+  }, []);
+  useEffect(() => { load(); }, [load]);
+
+  const changeRole = async (m, role) => {
+    setBusyId(m.id);
+    try { await usersAPI.update(m.id, role); showToast('Role updated ✓'); load(); }
+    catch (e) { showToast(`Could not change role: ${e.message}`); }
+    finally { setBusyId(null); }
+  };
+
+  const remove = async (m) => {
+    if (!window.confirm(`Remove ${m.fullName || m.email}? They will no longer be able to sign in.`)) return;
+    setBusyId(m.id);
+    try { await usersAPI.remove(m.id); showToast('Member removed ✓'); load(); }
+    catch (e) { showToast(`Could not remove: ${e.message}`); }
+    finally { setBusyId(null); }
+  };
+
+  const active = (members || []).filter((m) => m.isActive !== false);
+
   return (
     <>
       <Section
         title="Team Members"
-        description="Invite teammates to your workspace. Each member can be Admin, Manager, or Agent."
-        footer={<PrimaryButton onClick={() => setInviting(true)}>+ Invite Member</PrimaryButton>}
+        description="The people who can sign in to this workspace."
+        footer={canManage ? <PrimaryButton onClick={() => setInviting(true)}>+ Add member</PrimaryButton> : null}
       >
-        {/* Mobile: card stack */}
-        <ul className="space-y-2 md:hidden">
-          {members.map((m) => (
-            <li key={m.id} className="rounded-lg border border-slate-800/60 bg-surface/30 p-3">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex min-w-0 items-center gap-2.5">
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent/30 to-accent2/30 text-xs font-semibold">{m.avatar}</div>
-                  <div className="min-w-0">
-                    <div className="truncate text-sm font-medium text-slate-100">{m.name}</div>
-                    <div className="truncate text-xs text-slate-500">{m.email}</div>
-                  </div>
-                </div>
-                <button onClick={() => alert(`Demo: would remove ${m.name}`)} className="shrink-0 text-[11px] text-slate-500 transition-colors hover:text-red-400">
-                  Remove
-                </button>
-              </div>
-              <div className="mt-3 flex items-center justify-between gap-3">
-                <select
-                  value={m.role}
-                  onChange={(e) => setMembers(members.map((x) => x.id === m.id ? { ...x, role: e.target.value } : x))}
-                  className="input-dark cursor-pointer rounded-md px-2 py-1 text-xs"
-                >
-                  <option>Admin</option><option>Manager</option><option>Agent</option>
-                </select>
-                <span className="text-xs tabular-nums text-slate-500">{m.lastActive}</span>
-              </div>
-            </li>
-          ))}
-        </ul>
-
-        {/* Desktop: table */}
-        <div className="hidden overflow-hidden rounded-lg border border-slate-800/60 md:block">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-surface/40 text-left text-[10px] uppercase tracking-wider text-slate-500">
-                <th className="px-3 py-2 font-semibold">Member</th>
-                <th className="px-3 py-2 font-semibold">Email</th>
-                <th className="px-3 py-2 font-semibold">Role</th>
-                <th className="px-3 py-2 font-semibold">Last active</th>
-                <th className="px-3 py-2 text-right font-semibold">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {members.map((m) => (
-                <tr key={m.id} className="border-t border-slate-800/40 hover:bg-surface2/40">
-                  <td className="px-3 py-2.5">
-                    <div className="flex items-center gap-2">
-                      <div className="flex h-7 w-7 items-center justify-center rounded-full bg-gradient-to-br from-accent/30 to-accent2/30 text-[10px] font-semibold">{m.avatar}</div>
-                      <span className="text-slate-100">{m.name}</span>
+        {error && (
+          <div role="alert" className="mb-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-sm text-rose-200">
+            {error} <button type="button" className="underline underline-offset-2" onClick={load}>Retry</button>
+          </div>
+        )}
+        {members === null ? (
+          <p className="text-sm text-slate-500">Loading your team…</p>
+        ) : active.length === 0 ? (
+          !error && <p className="text-sm text-slate-500">No members yet.</p>
+        ) : (
+          <ul className="divide-y divide-slate-800/60 overflow-hidden rounded-lg border border-slate-800/60">
+            {active.map((m) => {
+              const isMe = m.id === me?.id;
+              const editable = canManage && !isMe && m.role !== 'SUPERADMIN' && m.email;
+              return (
+                <li key={m.id} className="flex flex-wrap items-center gap-3 px-3 py-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-accent/30 to-accent2/30 text-xs font-semibold">{memberInitials(m)}</div>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-medium text-slate-100">
+                      {m.fullName || m.email}{isMe && <span className="ml-2 text-[10px] font-semibold uppercase tracking-wider text-slate-500">You</span>}
                     </div>
-                  </td>
-                  <td className="px-3 py-2.5 text-xs text-slate-400">{m.email}</td>
-                  <td className="px-3 py-2.5">
-                    <select
-                      value={m.role}
-                      onChange={(e) => setMembers(members.map((x) => x.id === m.id ? { ...x, role: e.target.value } : x))}
-                      className="input-dark cursor-pointer rounded-md px-2 py-1 text-xs"
-                    >
-                      <option>Admin</option><option>Manager</option><option>Agent</option>
-                    </select>
-                  </td>
-                  <td className="px-3 py-2.5 text-xs tabular-nums text-slate-500">{m.lastActive}</td>
-                  <td className="px-3 py-2.5 text-right">
-                    <button onClick={() => alert(`Demo: would remove ${m.name}`)} className="text-[11px] text-slate-500 transition-colors hover:text-red-400">
-                      Remove
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                    {m.email && <div className="truncate text-xs text-slate-500">{m.email} · {m.lastLoginAt ? `Last sign-in ${lastSeen(m.lastLoginAt)}` : 'Never signed in'}</div>}
+                  </div>
+                  {editable ? (
+                    <>
+                      <select
+                        aria-label={`Role for ${m.fullName || m.email}`}
+                        value={m.role}
+                        disabled={busyId === m.id}
+                        onChange={(e) => changeRole(m, e.target.value)}
+                        className="input-dark cursor-pointer rounded-md px-2 py-1 text-xs"
+                      >
+                        <option value="TENANT_ADMIN">Admin</option>
+                        <option value="AGENT">Agent</option>
+                      </select>
+                      <button type="button" disabled={busyId === m.id} onClick={() => remove(m)} className="text-[11px] text-slate-500 transition-colors hover:text-red-400 disabled:opacity-50">
+                        Remove
+                      </button>
+                    </>
+                  ) : (
+                    m.role && <span className="text-xs text-slate-400">{ROLE_LABEL[m.role] || m.role}</span>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </Section>
 
       <Section title="Role Permissions">
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <RoleCard role="Admin"   color="text-indigo-400"     desc="Full access. Manage billing, integrations, team, and AI config." />
-          <RoleCard role="Manager" color="text-cyan-300"   desc="Manage leads + conversations. Assign agents. Cannot change billing." />
-          <RoleCard role="Agent"   color="text-amber-300"  desc="View assigned leads. Reply in conversations. Cannot invite or configure." />
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <RoleCard role="Admin" color="text-indigo-400"    desc="Full access: settings, billing, team, AI configuration and publishing agents." />
+          <RoleCard role="Agent" color="text-amber-300" desc="Works leads and replies in conversations. Cannot change settings or manage the team." />
         </div>
       </Section>
 
-      {inviting && <InviteModal onClose={() => setInviting(false)} onInvite={(email, role) => { setInviting(false); onSave(); }} />}
+      {inviting && (
+        <InviteModal
+          onClose={() => setInviting(false)}
+          onInvited={() => { setInviting(false); showToast('Member added ✓'); load(); }}
+        />
+      )}
     </>
   );
 }
@@ -1275,38 +1239,62 @@ function RoleCard({ role, color, desc }) {
   );
 }
 
-function InviteModal({ onClose, onInvite }) {
+function InviteModal({ onClose, onInvited }) {
+  const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
-  const [role,  setRole]  = useState('Agent');
+  const [role,  setRole]  = useState('AGENT');
+  const [password, setPassword] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState(null);
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
+  const submit = async (e) => {
+    e.preventDefault();
+    setSaving(true); setError(null);
+    try {
+      await usersAPI.invite({ fullName, email, role, password });
+      onInvited();
+    } catch (err) {
+      setError(err.message || 'Could not add this member');
+      setSaving(false);
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 animate-fade-in" onClick={onClose}>
-      <form
-        onClick={(e) => e.stopPropagation()}
-        onSubmit={(e) => { e.preventDefault(); onInvite(email, role); }}
-        className="glass-card w-full max-w-md rounded-2xl p-6"
-      >
-        <h2 className="text-base font-semibold tracking-tight">Invite Team Member</h2>
-        <p className="mt-1 text-xs text-slate-500">They'll receive an email to set their password and join the workspace.</p>
+      <form onClick={(e) => e.stopPropagation()} onSubmit={submit} className="glass-card w-full max-w-md rounded-2xl p-6">
+        <h2 className="text-base font-semibold tracking-tight">Add a team member</h2>
+        <p className="mt-1 text-xs text-slate-500">
+          No email is sent. Set a starting password and pass it on yourself; they can change it under Settings → Account.
+        </p>
+        {error && <div role="alert" className="mt-3 rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200">{error}</div>}
         <div className="mt-4 space-y-3">
+          <Field label="Full name">
+            <input required autoFocus value={fullName} onChange={(e) => setFullName(e.target.value)} maxLength={120}
+              className="input-dark w-full rounded-lg px-3 py-2 text-sm" />
+          </Field>
           <Field label="Email">
-            <input required type="email" autoFocus value={email} onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@acme.com" className="input-dark w-full rounded-lg px-3 py-2 text-sm" />
+            <input required type="email" value={email} onChange={(e) => setEmail(e.target.value)}
+              placeholder="name@yourbusiness.com" className="input-dark w-full rounded-lg px-3 py-2 text-sm" />
+          </Field>
+          <Field label="Starting password" hint="At least 8 characters.">
+            <input required type="password" minLength={8} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)}
+              className="input-dark w-full rounded-lg px-3 py-2 text-sm" />
           </Field>
           <Field label="Role">
             <select value={role} onChange={(e) => setRole(e.target.value)} className="input-dark w-full cursor-pointer rounded-lg px-3 py-2 text-sm">
-              <option>Admin</option><option>Manager</option><option>Agent</option>
+              <option value="AGENT">Agent</option>
+              <option value="TENANT_ADMIN">Admin</option>
             </select>
           </Field>
         </div>
         <div className="mt-5 flex items-center justify-end gap-2">
           <SecondaryButton onClick={onClose}>Cancel</SecondaryButton>
-          <PrimaryButton type="submit">Send Invite</PrimaryButton>
+          <PrimaryButton type="submit">{saving ? 'Adding…' : 'Add member'}</PrimaryButton>
         </div>
       </form>
     </div>

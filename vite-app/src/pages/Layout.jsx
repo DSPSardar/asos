@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { DEMO_ACCESS_TOKEN, useAuthStore } from '@stores/auth.store';
 import { useAgentBuilderStore } from '@stores/agentBuilder.store';
+import { isDspWorkspace } from '@lib/constants';
 import { readAgentIntent } from '@lib/agentIntent';
 
 const NAV = [
@@ -25,6 +26,11 @@ const DSP_NAV = [
   { to: '/automations',   label: 'Automations',   icon: IconBolt      },
 ];
 
+// Students and DSP Reports are built around the DSP course programme (phases,
+// enrolments, fees). Other workspaces only get the general tool from that
+// section; the pages themselves stay reachable by URL.
+const GENERAL_TOOLS_NAV = DSP_NAV.filter((item) => item.to === '/automations');
+
 const SETTINGS_NAV = [
   { to: '/settings',   label: 'Settings', icon: IconSettings },
   { to: '/billing',    label: 'Billing',  icon: IconCard     },
@@ -46,6 +52,7 @@ export default function Layout() {
   // before this component ever mounted. No JWT parsing needed here.
   const isSuperAdmin = user?.role === 'SUPERADMIN';
   const isDemo = token === DEMO_ACCESS_TOKEN;
+  const showDspPages = isDemo || isDspWorkspace(tenant);
 
   const agentBuilderOn = useAgentBuilderStore((s) => s.status === 'on');
   const canEditAgents = useAgentBuilderStore((s) => s.canEdit);
@@ -133,7 +140,7 @@ export default function Layout() {
           ) : (
             <>
               <NavSection label="Workspace" items={workspaceNav} />
-              <NavSection label="DSP — EdTech" items={DSP_NAV} className="mt-6" />
+              <NavSection label={showDspPages ? 'DSP — EdTech' : 'Tools'} items={showDspPages ? DSP_NAV : GENERAL_TOOLS_NAV} className="mt-6" />
               <NavSection label="Account" items={SETTINGS_NAV} className="mt-6" />
             </>
           )}
@@ -150,7 +157,7 @@ export default function Layout() {
             </div>
             <div className="min-w-0 flex-1">
               <div className="truncate text-sm font-medium">{user?.fullName || user?.email || 'Account'}</div>
-              <div className="truncate text-xs text-slate-500">{tenant?.name || tenant?.slug || 'Boulevard Tower REIT'}</div>
+              <div className="truncate text-xs text-slate-500">{tenant?.name || tenant?.slug || 'Your workspace'}</div>
             </div>
             <IconChevron className={`h-4 w-4 text-slate-500 transition-transform ${menuOpen ? 'rotate-180' : ''}`} />
           </button>
