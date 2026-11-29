@@ -52,7 +52,7 @@ const FAQS = [
 
 export default function Faq() {
   return (
-    <section id="faq" aria-labelledby="faq-heading" className="border-y border-white/[0.08]">
+    <section id="faq" aria-labelledby="faq-heading" className="">
       <div className="max-w-3xl mx-auto px-6 py-20 md:py-28">
         <div className="text-center mb-12">
           <Eyebrow className="mb-4">Questions</Eyebrow>
@@ -67,11 +67,11 @@ export default function Faq() {
               key={item.q}
               className="group lp-card rounded-2xl px-6 py-5 [&_summary::-webkit-details-marker]:hidden"
             >
-              <summary className="flex items-center justify-between gap-4 cursor-pointer list-none text-base font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsp-gold rounded-lg">
+              <summary className="flex items-center justify-between gap-4 cursor-pointer list-none text-base font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsp-tint rounded-lg">
                 {item.q}
                 <span
                   aria-hidden="true"
-                  className="flex-shrink-0 text-dsp-gold text-xl leading-none transition-transform group-open:rotate-45"
+                  className="flex-shrink-0 text-dsp-tint text-xl leading-none transition-transform group-open:rotate-45"
                 >
                   +
                 </span>

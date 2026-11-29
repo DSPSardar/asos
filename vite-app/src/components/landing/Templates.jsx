@@ -37,7 +37,7 @@ const AGENTS = [
 
 export default function Templates() {
   return (
-    <section id="agents" aria-labelledby="agents-heading" className="border-y border-white/[0.08] bg-dsp-ink1/60">
+    <section id="agents" aria-labelledby="agents-heading" className="border-y border-white/[0.12] bg-dsp-ink">
       <div className="lp-section">
         <div className="mb-12 max-w-2xl">
           <Eyebrow className="mb-3">Ready-made agents</Eyebrow>
@@ -55,18 +55,18 @@ export default function Templates() {
               <a
                 href={SIGNUP_HREF}
                 onClick={() => { saveAgentIntent({ templateKey: agent.key }); trackCtaClicked(`agents_${agent.key}`); }}
-                className="lp-card lp-card-hover group flex w-full flex-col rounded-2xl p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsp-gold"
+                className="lp-card lp-card-hover group flex w-full flex-col rounded-2xl p-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsp-tint"
               >
                 <h3 className="text-lg font-bold text-white">{agent.name}</h3>
                 <p className="mt-1 text-sm text-dsp-muted">{agent.forWho}</p>
                 <ul className="mt-4 flex-1 space-y-2">
                   {agent.does.map((line) => (
                     <li key={line} className="flex gap-2 text-sm text-dsp-soft">
-                      <span aria-hidden="true" className="text-dsp-mint">✓</span>{line}
+                      <span aria-hidden="true" className="text-dsp-live">✓</span>{line}
                     </li>
                   ))}
                 </ul>
-                <span className="mt-5 text-sm font-bold text-dsp-gold">
+                <span className="mt-5 text-sm font-bold text-dsp-tint">
                   Start with {agent.name} <span aria-hidden="true" className="inline-block transition-transform group-hover:translate-x-1">→</span>
                 </span>
               </a>

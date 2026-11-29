@@ -37,7 +37,7 @@ export default function Features() {
               <span
                 aria-hidden="true"
                 className="w-11 h-11 rounded-xl flex items-center justify-center text-xl mb-5"
-                style={{ background: 'rgba(255,195,77,0.14)', color: '#ffc34d' }}
+                style={{ background: 'rgba(229,164,136,0.14)', color: '#e5a488' }}
               >
                 {feature.icon}
               </span>

@@ -40,10 +40,10 @@ export default function HowItWorks() {
         <ol className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {STEPS.map((step) => (
             <li key={step.n} className="lp-card flex flex-col rounded-2xl p-6">
-              <span aria-hidden="true" className="mb-4 flex h-9 w-9 items-center justify-center rounded-lg bg-dsp-gold/15 font-mono text-sm font-bold text-dsp-gold">{step.n}</span>
+              <span aria-hidden="true" className="mb-4 flex h-9 w-9 items-center justify-center rounded-lg bg-dsp-tint/15 font-mono text-sm font-bold text-dsp-tint">{step.n}</span>
               <h3 className="mb-2 text-lg font-bold text-white"><span className="sr-only">Step {step.n}: </span>{step.title}</h3>
               <p className="flex-1 text-sm leading-relaxed text-dsp-soft">{step.body}</p>
-              <p className="mt-4 border-t border-white/[0.08] pt-3 text-xs text-dsp-muted">{step.detail}</p>
+              <p className="mt-4 border-t border-white/[0.12] pt-3 text-xs text-dsp-muted">{step.detail}</p>
             </li>
           ))}
         </ol>
