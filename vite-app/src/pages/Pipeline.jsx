@@ -783,8 +783,37 @@ function DetailPanel({ lead, onClose, onStageChange, onMarkWon, onAddNote, onUpd
   );
 }
 
+// What actually happened to a real lead, from its Activity rows. The demo
+// workspace keeps its scripted timeline; a real lead never gets one.
+const ACTIVITY_KIND = { AI_ACTION: 'ai', NOTE: 'human', CALL: 'human', EMAIL: 'human', STAGE_CHANGE: 'system', SYSTEM: 'system' };
+
+export const historyFromActivities = (activities = []) => activities.map((a) => ({
+  id: `act-${a.id}`,
+  label: a.user?.fullName ? `${a.content} — ${a.user.fullName}` : a.content,
+  kind: ACTIVITY_KIND[a.type] || 'system',
+  when: a.createdAt ? new Date(a.createdAt).toLocaleString() : '',
+}));
+
+function useLeadHistory(lead) {
+  const isReal = Boolean(lead.apiId);
+  // undefined = loading, null = could not load, [] = none yet
+  const [history, setHistory] = useState(() => (isReal ? undefined : buildTimeline(lead)));
+  useEffect(() => {
+    if (!isReal) { setHistory(buildTimeline(lead)); return undefined; }
+    let cancelled = false;
+    setHistory(undefined);
+    leadsAPI.get(lead.apiId)
+      .then((res) => { if (!cancelled) setHistory(historyFromActivities((res?.data ?? res)?.activities || [])); })
+      .catch(() => { if (!cancelled) setHistory(null); });
+    return () => { cancelled = true; };
+    // Reload when a different lead is opened, or this one changes stage.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lead.id, lead.apiId, lead.stage, isReal]);
+  return history;
+}
+
 function DetailContent({ lead, onClose, onStageChange, onMarkWon, onAddNote, onUpdateValue, onDelete }) {
-  const timeline = buildTimeline(lead);
+  const timeline = useLeadHistory(lead);
   const [stageDraft, setStageDraft] = useState(lead.stage);
   const [saving, setSaving] = useState(false);
   // The card is patched in place after Mark as Won — keep the dropdown in sync.
@@ -930,7 +959,7 @@ function DetailContent({ lead, onClose, onStageChange, onMarkWon, onAddNote, onU
         {/* Last 3 messages */}
         <section className="border-b border-slate-800/60 px-5 py-4">
           <div className="mb-2 flex items-center justify-between">
-            <h4 className="text-[10px] uppercase tracking-wider text-slate-500">Last 3 WhatsApp messages</h4>
+            <h4 className="text-[10px] uppercase tracking-wider text-slate-500">{lead.apiId ? 'Summary' : 'Last 3 WhatsApp messages'}</h4>
             <a href={threadLink(lead)} className="text-[11px] text-indigo-400 transition-colors hover:underline">Open thread →</a>
           </div>
           <ul className="space-y-2">
@@ -940,7 +969,7 @@ function DetailContent({ lead, onClose, onStageChange, onMarkWon, onAddNote, onU
                 : m.from === 'ai'    ? 'border-accent/20 bg-accent/5 text-indigo-400'
                                      : 'border-violet-400/20 bg-violet-500/10 text-violet-200'}`}>
                 <div className="mb-0.5 flex items-center gap-1.5 text-[9px] uppercase tracking-wider">
-                  <span className="font-semibold">{m.from === 'contact' ? lead.name.split(' ')[0] : m.from === 'ai' ? 'AI' : 'You'}</span>
+                  <span className="font-semibold">{m.from === 'contact' ? lead.name.split(' ')[0] : m.from === 'ai' ? 'AI' : m.from === 'system' ? 'Note' : 'You'}</span>
                   <span className="text-slate-600">· {m.ts}</span>
                 </div>
                 <div className="leading-snug">{m.text}</div>
@@ -952,8 +981,11 @@ function DetailContent({ lead, onClose, onStageChange, onMarkWon, onAddNote, onU
         {/* Timeline */}
         <section className="px-5 py-4">
           <h4 className="mb-2 text-[10px] uppercase tracking-wider text-slate-500">Lead history</h4>
+          {timeline === undefined && <p className="text-xs text-slate-500">Loading history…</p>}
+          {timeline === null && <p className="text-xs text-slate-500">History could not be loaded.</p>}
+          {timeline?.length === 0 && <p className="text-xs text-slate-500">No history recorded yet.</p>}
           <ol className="relative space-y-3 border-l border-slate-800/60 pl-4">
-            {timeline.map((t) => (
+            {(timeline || []).map((t) => (
               <li key={t.id} className="relative">
                 <span className={`absolute -left-[1.4rem] top-0.5 h-2 w-2 rounded-full ring-2 ring-bg ${
                   t.kind === 'ai' ? 'bg-accent' : t.kind === 'human' ? 'bg-violet-400' : 'bg-slate-500'

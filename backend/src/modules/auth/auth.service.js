@@ -160,14 +160,20 @@ Responda SEMPRE em português brasileiro de forma natural e amigável.`,
 // ── Login ─────────────────────────────────────────────
 
 const login = async ({ email, password }) => {
-  const user = await prisma.user.findUnique({
-    where: { email },
-    include: {
-      tenant: {
-        select: { id: true, slug: true, name: true, plan: true, status: true }
-      }
+  const include = {
+    tenant: {
+      select: { id: true, slug: true, name: true, plan: true, status: true }
     }
-  });
+  };
+  // Exact match first, so every existing account signs in exactly as before.
+  // Then the trimmed, lower-cased form: phone keyboards capitalise the first
+  // letter, and "Name@x.com" used to be reported as wrong login details.
+  const typed = String(email || '');
+  const normalised = typed.trim().toLowerCase();
+  let user = await prisma.user.findUnique({ where: { email: typed }, include });
+  if (!user && normalised !== typed) {
+    user = await prisma.user.findUnique({ where: { email: normalised }, include });
+  }
 
   if (!user || !user.isActive) {
     // Not logging the raw email here on purpose, matching the existing
