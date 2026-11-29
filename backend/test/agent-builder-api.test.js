@@ -416,3 +416,29 @@ test('publish: allowed without override once the latest run on that version pass
   assert.equal(ok.status, 200, ok.raw);
   assert.deepEqual([ok.data.liveVersion.number, ok.data.overridden], [2, false]);
 });
+
+// ── New sign-ups get the Agent Builder ───────────────────────────────
+
+test('a newly registered account starts with the Agent Builder on; older accounts are unchanged', async () => {
+  const stamp = Date.now();
+  const email = `ab-signup-${stamp}@test.local`;
+  const reg = await request('POST', '/auth/register', null, {
+    tenantName: 'Signup Bakery', tenantSlug: `ab-signup-${stamp}`, email, password: 'a-long-test-password', fullName: 'New Owner',
+  });
+  assert.equal(reg.status, 201, reg.raw);
+
+  const tenant = await fixtures.tenant.findUnique({ where: { slug: `ab-signup-${stamp}` } });
+  assert.equal(tenant.settings.agentBuilderEnabled, true);
+  assert.equal(tenant.status, 'PENDING_APPROVAL', 'approval is still required before sign-in');
+
+  // Once approved, the builder is there without any operator switch.
+  await fixtures.tenant.update({ where: { id: tenant.id }, data: { status: 'TRIAL' } });
+  const owner = await fixtures.user.findUnique({ where: { email } });
+  const access = await request('GET', '/agents/access', owner);
+  assert.deepEqual(access.data, { enabled: true, canEdit: true, canPublish: true });
+  const created = await request('POST', '/agents', owner, { name: 'Order-taking agent', templateKey: 'order-taking' });
+  assert.equal(created.status, 201, created.raw);
+
+  // An account that existed before keeps whatever it had.
+  assert.equal((await request('GET', '/agents/access', offAdmin)).status, 404);
+});

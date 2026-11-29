@@ -1,6 +1,7 @@
 // src/modules/auth/auth.service.js
 
 const bcrypt = require('bcryptjs');
+const { newTenantSettings } = require('../agent-builder/agentBuilder.flag');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const prisma = require('../../config/database');
@@ -78,6 +79,7 @@ const register = async ({ tenantName, tenantSlug, email, password, fullName, pho
         name: tenantName,
         plan: 'FREE',
         status: 'PENDING_APPROVAL',   // account awaits superadmin approval before login is permitted
+        settings: newTenantSettings(),
       },
     });
 
@@ -393,7 +395,7 @@ const googleAuth = async (token) => {
 
     const result = await prisma.$transaction(async (tx) => {
       const tenant = await tx.tenant.create({
-        data: { slug: tenantSlug, name: fullName || email, plan: 'FREE', status: 'PENDING_APPROVAL' },
+        data: { slug: tenantSlug, name: fullName || email, plan: 'FREE', status: 'PENDING_APPROVAL', settings: newTenantSettings() },
       });
       const newUser = await tx.user.create({
         data: { tenantId: tenant.id, email, googleId, fullName: fullName || email, avatarUrl, role: 'TENANT_ADMIN' },

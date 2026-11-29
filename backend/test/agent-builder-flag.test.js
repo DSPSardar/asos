@@ -107,3 +107,9 @@ test('the admin tenant list reports the switch state, and marks the DSP tenant a
   assert.deepEqual(byId[ACME], { enabled: true, locked: false });
   assert.deepEqual(byId[DSP], { enabled: false, locked: true });
 });
+
+test('new tenants start with the flag on; it is still read as off for the DSP tenant', () => {
+  assert.deepEqual(flag.newTenantSettings(), { agentBuilderEnabled: true });
+  assert.equal(flag.isAgentBuilderEnabled({ id: ACME, settings: flag.newTenantSettings() }), true);
+  assert.equal(flag.isAgentBuilderEnabled({ id: DSP, settings: flag.newTenantSettings() }), false);
+});
