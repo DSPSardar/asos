@@ -5,13 +5,16 @@ import { agentBuilderAPI } from '@lib/api';
 import { useAgentBuilderStore } from '@stores/agentBuilder.store';
 import { PageHeader } from '@pages/Layout';
 import { Banner, btn, card, errMsg, field, unwrap } from '@components/agent-builder/ui';
+import { clearAgentIntent, readAgentIntent, suggestedAgentName } from '@lib/agentIntent';
 
 export default function AgentBuilderNew() {
   const navigate = useNavigate();
   const canEdit = useAgentBuilderStore((s) => s.canEdit);
   const [templates, setTemplates] = useState(null);
-  const [templateKey, setTemplateKey] = useState(null);
-  const [name, setName] = useState('');
+  // What the visitor told the landing page, if anything (this browser only).
+  const [intent] = useState(() => readAgentIntent());
+  const [templateKey, setTemplateKey] = useState(intent?.templateKey || null);
+  const [name, setName] = useState(intent ? suggestedAgentName(intent.templateKey) : '');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
 
@@ -30,7 +33,10 @@ export default function AgentBuilderNew() {
     setError(null);
     try {
       const agent = unwrap(await agentBuilderAPI.create({ name: name.trim(), templateKey: selected.key }));
-      navigate(`/agent-builder/${agent.id}`);
+      clearAgentIntent();
+      // Offered as a starting point for the Product context; nothing is saved
+      // until the owner saves a version.
+      navigate(`/agent-builder/${agent.id}`, { state: intent?.description ? { seedProductContext: intent.description } : null });
     } catch (err) {
       setError(errMsg(err));
       setSaving(false);
@@ -43,6 +49,13 @@ export default function AgentBuilderNew() {
       <form onSubmit={submit} className="max-w-4xl space-y-6 px-8 py-6">
         {!canEdit && <Banner tone="info">Only an admin can create agents.</Banner>}
         {error && <Banner onDismiss={() => setError(null)}>{error}</Banner>}
+        {intent && (
+          <Banner tone="info">
+            {intent.description
+              ? <>You told us: “{intent.description}”. We picked a starting template for you; change it if another fits better.</>
+              : <>We picked the starting template you chose. Change it if another fits better.</>}
+          </Banner>
+        )}
 
         <fieldset disabled={!canEdit || saving}>
           <legend className="mb-2 text-sm font-medium text-slate-200">1. Template</legend>

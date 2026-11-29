@@ -1,6 +1,6 @@
 // src/pages/AgentBuilderAgent.jsx — one agent: Builder, Tests and Versions.
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { agentBuilderAPI } from '@lib/api';
 import { useAgentBuilderStore } from '@stores/agentBuilder.store';
 import { PageHeader } from '@pages/Layout';
@@ -34,6 +34,7 @@ const toDraft = (version) => {
 export default function AgentBuilderAgent() {
   const { agentId } = useParams();
   const navigate = useNavigate();
+  const seedProductContext = useLocation().state?.seedProductContext || '';
   const canEdit = useAgentBuilderStore((s) => s.canEdit);
   const canPublish = useAgentBuilderStore((s) => s.canPublish);
 
@@ -62,7 +63,15 @@ export default function AgentBuilderAgent() {
         if (cancelled) return;
         const v = unwrap(latest);
         setBaseVersion(v);
-        setDraft(toDraft(v));
+        const initial = toDraft(v);
+        // Arriving from the landing-page prompt: offer what the owner wrote
+        // as the first line of an empty Product context. Unsaved until they
+        // press "Save as new version".
+        if (seedProductContext && !initial.productContext) {
+          initial.productContext = `About the business: ${seedProductContext}\n\nWhat we sell:\n- \n\nPrices:\n- \n\nOpening hours:\n- `;
+          setNotice('We added what you told us to the Product context. Fill in the details, then save.');
+        }
+        setDraft(initial);
       } catch (e) {
         if (cancelled) return;
         if (/not found/i.test(e?.message || '')) setMissing(true);
@@ -70,7 +79,7 @@ export default function AgentBuilderAgent() {
       }
     })();
     return () => { cancelled = true; };
-  }, [agentId, refresh]);
+  }, [agentId, refresh, seedProductContext]);
 
   const dirty = useMemo(
     () => !!baseVersion && JSON.stringify(cleanDraft(draft)) !== JSON.stringify(cleanDraft(toDraft(baseVersion))),

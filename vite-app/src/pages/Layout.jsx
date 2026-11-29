@@ -3,6 +3,7 @@ import React, { useState, useEffect } from 'react';
 import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { DEMO_ACCESS_TOKEN, useAuthStore } from '@stores/auth.store';
 import { useAgentBuilderStore } from '@stores/agentBuilder.store';
+import { readAgentIntent } from '@lib/agentIntent';
 
 const NAV = [
   { to: '/today',         label: 'Today',         icon: IconSun       },
@@ -47,11 +48,27 @@ export default function Layout() {
   const isDemo = token === DEMO_ACCESS_TOKEN;
 
   const agentBuilderOn = useAgentBuilderStore((s) => s.status === 'on');
+  const canEditAgents = useAgentBuilderStore((s) => s.canEdit);
   const loadAgentBuilderAccess = useAgentBuilderStore((s) => s.load);
   useEffect(() => {
     if (token && !isSuperAdmin && !isDemo) loadAgentBuilderAccess();
   }, [token, isSuperAdmin, isDemo, loadAgentBuilderAccess]);
   const workspaceNav = agentBuilderOn ? [...NAV, AGENT_BUILDER_NAV_ITEM] : NAV;
+
+  // A visitor who told the landing page what agent they want is taken to
+  // "New agent" the first time they reach the dashboard with the Agent
+  // Builder available. Once only per browser tab; the answer itself is
+  // cleared when the agent is created.
+  useEffect(() => {
+    if (!agentBuilderOn || !canEditAgents) return;
+    if (location.pathname.startsWith('/agent-builder')) return;
+    if (!readAgentIntent()) return;
+    try {
+      if (window.sessionStorage.getItem('asos_agent_intent_offered')) return;
+      window.sessionStorage.setItem('asos_agent_intent_offered', '1');
+    } catch { /* storage blocked: still offer it */ }
+    navigate('/agent-builder/new');
+  }, [agentBuilderOn, canEditAgents, location.pathname, navigate]);
 
   // Close drawer when route changes (mobile nav tap)
   useEffect(() => { setDrawerOpen(false); }, [location.pathname]);
