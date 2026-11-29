@@ -63,7 +63,7 @@ export default function AgentPrompt({ id = 'hero', align = 'left' }) {
       </div>
 
       <p className="mt-4 text-sm text-dsp-muted">
-        14-day free trial · No credit card · New accounts are reviewed before first sign-in
+        Free to start · No credit card · New accounts are reviewed before first sign-in
       </p>
     </div>
   );

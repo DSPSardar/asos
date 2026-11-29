@@ -38,7 +38,7 @@ export default function LandingFooter() {
             <ul className="space-y-2.5">
               <li>
                 <a href={SIGNUP_HREF} className="text-sm text-dsp-muted hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsp-tint rounded">
-                  Start free trial
+                  Build my agent
                 </a>
               </li>
               <li>

@@ -394,7 +394,7 @@ export default function Auth() {
           </ol>
         </div>
 
-        <p className="text-sm text-dsp-muted">14-day free trial · No credit card · New accounts are reviewed before first sign-in</p>
+        <p className="text-sm text-dsp-muted">Free to start · No credit card · New accounts are reviewed before first sign-in</p>
       </div>
 
       {/* ── RIGHT PANEL — Auth form ── */}
@@ -418,7 +418,7 @@ export default function Auth() {
                 {tab === 'login' ? 'Welcome back' : 'Create your account'}
               </h2>
               <p className="text-sm text-slate-500">
-                {tab === 'login' ? 'Sign in to your workspace' : '14 days free · No credit card · Reviewed before first sign-in'}
+                {tab === 'login' ? 'Sign in to your workspace' : 'Free to start · No credit card · Reviewed before first sign-in'}
               </p>
             </div>
 
@@ -652,14 +652,15 @@ export default function Auth() {
 
             {/* Footer note */}
             <p className="text-center text-xs text-slate-700 mt-3">
-              14-day free trial · No credit card required · Cancel anytime
+              Free to start · No credit card required
             </p>
           </div>
 
-          {/* Trust badges */}
+          {/* No "End-to-end encrypted" or "99.9% uptime" badges here: neither
+              can be backed up (see CLAUDE.md, marketing copy accuracy). */}
           <div className="flex items-center justify-center gap-6 mt-6 text-xs text-slate-700">
-            <div className="flex items-center gap-1.5">🔒 <span>End-to-end encrypted</span></div>
-            <div className="flex items-center gap-1.5">⚡ <span>99.9% uptime</span></div>
+            <div className="flex items-center gap-1.5">🔒 <span>Encrypted in transit</span></div>
+            <div className="flex items-center gap-1.5">🧪 <span>Test in a sandbox before going live</span></div>
           </div>
         </div>
       </div>
