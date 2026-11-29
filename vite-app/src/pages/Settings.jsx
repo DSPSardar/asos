@@ -144,11 +144,11 @@ function TabNav({ active, onChange }) {
                 onClick={() => onChange(t.id)}
                 className={`flex w-full shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm transition-all ${
                   isActive
-                    ? 'bg-accent/15 text-white shadow-[inset_0_0_0_1px_rgba(99,102,241,0.25)]'
+                    ? 'bg-accent/15 text-white shadow-[inset_0_0_0_1px_rgba(176,82,47,0.25)]'
                     : 'text-slate-400 hover:bg-surface2/60 hover:text-slate-100'
                 }`}
               >
-                <t.icon className={`h-4 w-4 ${isActive ? 'text-accent' : 'text-slate-500'}`} />
+                <t.icon className={`h-4 w-4 ${isActive ? 'text-indigo-400' : 'text-slate-500'}`} />
                 {t.label}
               </button>
             </li>
@@ -368,7 +368,7 @@ function WhatsAppTab({ showToast }) {
           </span>
           <div className="flex-1 min-w-0">
             <div className={`text-sm font-semibold ${isLive ? 'text-emerald-300' : isMock ? 'text-amber-300' : 'text-slate-400'}`}>
-              {isLive ? 'Live — connected to Meta' : isMock ? 'Mock mode — Claude runs, messages not sent to WhatsApp' : 'Not connected'}
+              {isLive ? 'Live — connected to Meta' : isMock ? 'Mock mode — the AI runs, messages are not sent to WhatsApp' : 'Not connected'}
             </div>
             {isLive && waPhoneId && (
               <div className="text-xs tabular-nums text-emerald-300/70 mt-0.5">Phone ID: {waPhoneId} · {tenantName}</div>
@@ -427,7 +427,7 @@ function WhatsAppTab({ showToast }) {
             <button
               type="button"
               onClick={() => setRevealToken((v) => !v)}
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded px-2 py-1 text-[10px] font-medium text-accent transition-colors hover:bg-accent/10"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded px-2 py-1 text-[10px] font-medium text-indigo-400 transition-colors hover:bg-accent/10"
             >
               {revealToken ? 'Hide' : 'Show'}
             </button>
@@ -459,7 +459,7 @@ function WhatsAppTab({ showToast }) {
             <button
               type="button"
               onClick={() => copy(webhookUrl)}
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded px-2 py-1 text-[10px] font-medium text-accent transition-colors hover:bg-accent/10"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded px-2 py-1 text-[10px] font-medium text-indigo-400 transition-colors hover:bg-accent/10"
             >
               Copy
             </button>
@@ -493,7 +493,7 @@ function WhatsAppTab({ showToast }) {
           </p>
         )}
         <p className="text-[11px] text-slate-500">
-          Need help? <a href={`mailto:${SUPPORT_EMAIL}`} className="text-accent hover:underline">Contact support →</a>
+          Need help? <a href={`mailto:${SUPPORT_EMAIL}`} className="text-indigo-400 hover:underline">Contact support →</a>
         </p>
       </Section>
     </>
@@ -657,7 +657,7 @@ function MetaAdsTab({ showToast }) {
             <button
               type="button"
               onClick={() => setRevealToken((v) => !v)}
-              className="absolute right-2 top-1/2 -translate-y-1/2 rounded px-2 py-1 text-[10px] font-medium text-accent transition-colors hover:bg-accent/10"
+              className="absolute right-2 top-1/2 -translate-y-1/2 rounded px-2 py-1 text-[10px] font-medium text-indigo-400 transition-colors hover:bg-accent/10"
             >
               {revealToken ? 'Hide' : 'Show'}
             </button>
@@ -1066,7 +1066,7 @@ function KnowledgeGapsSection() {
             onClick={() => setFilter(v)}
             className={`rounded-md px-3 py-1 text-[11px] font-medium transition-colors ${
               filter === v
-                ? 'bg-accent/20 text-accent'
+                ? 'bg-accent/20 text-indigo-400'
                 : 'text-slate-500 hover:text-slate-300'
             }`}
           >
@@ -1261,7 +1261,7 @@ function TeamTab({ onSave }) {
 
       <Section title="Role Permissions">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <RoleCard role="Admin"   color="text-accent"     desc="Full access. Manage billing, integrations, team, and AI config." />
+          <RoleCard role="Admin"   color="text-indigo-400"     desc="Full access. Manage billing, integrations, team, and AI config." />
           <RoleCard role="Manager" color="text-cyan-300"   desc="Manage leads + conversations. Assign agents. Cannot change billing." />
           <RoleCard role="Agent"   color="text-amber-300"  desc="View assigned leads. Reply in conversations. Cannot invite or configure." />
         </div>
@@ -1484,7 +1484,7 @@ function NotificationsTab() {
           {browserPerm === 'default' && (
             <button
               onClick={requestBrowserPerm}
-              className="rounded-lg border border-accent/40 bg-accent/10 px-4 py-2 text-sm font-medium text-accent transition-colors hover:bg-accent/20"
+              className="rounded-lg border border-accent/40 bg-accent/10 px-4 py-2 text-sm font-medium text-indigo-400 transition-colors hover:bg-accent/20"
             >
               Enable browser notifications
             </button>
@@ -1670,7 +1670,7 @@ function GoogleSheetsCard() {
         <div className="mt-3 space-y-2">
           <p className="text-xs text-slate-400">
             1. Share your Sheet with{' '}
-            <code className="rounded bg-surface2/60 px-1 py-0.5 text-[11px] text-accent">{state.serviceAccountEmail}</code>{' '}
+            <code className="rounded bg-surface2/60 px-1 py-0.5 text-[11px] text-indigo-400">{state.serviceAccountEmail}</code>{' '}
             as an <strong>Editor</strong>. 2. Paste the Sheet URL below.
           </p>
           <div className="flex gap-2">
@@ -1684,7 +1684,7 @@ function GoogleSheetsCard() {
               disabled={busy || !sheetUrl.trim()}
               onClick={() => run(() => settingsAPI.connectSheets(sheetUrl.trim()),
                 (d) => `Connected to "${d.spreadsheetTitle}" — ${d.syncedRows} leads written`)}
-              className="shrink-0 rounded-md border border-accent/30 bg-accent/10 px-2.5 py-1.5 text-[11px] font-medium text-accent transition-colors hover:bg-accent/20 disabled:opacity-50"
+              className="shrink-0 rounded-md border border-accent/30 bg-accent/10 px-2.5 py-1.5 text-[11px] font-medium text-indigo-400 transition-colors hover:bg-accent/20 disabled:opacity-50"
             >
               {busy ? 'Connecting...' : 'Connect'}
             </button>
@@ -1695,7 +1695,7 @@ function GoogleSheetsCard() {
       {state.enabled && (
         <div className="mt-3 space-y-2">
           <div className="text-xs text-slate-400">
-            <a href={state.spreadsheetUrl} target="_blank" rel="noreferrer" className="text-accent hover:underline">
+            <a href={state.spreadsheetUrl} target="_blank" rel="noreferrer" className="text-indigo-400 hover:underline">
               {state.spreadsheetTitle || 'Open sheet'}
             </a>
             <span className="text-slate-600"> · </span>
@@ -1711,7 +1711,7 @@ function GoogleSheetsCard() {
             <button
               disabled={busy}
               onClick={() => run(() => settingsAPI.syncSheets(), (d) => `Synced ${d.syncedRows} leads`)}
-              className="rounded-md border border-accent/30 bg-accent/10 px-2.5 py-1.5 text-[11px] font-medium text-accent transition-colors hover:bg-accent/20 disabled:opacity-50"
+              className="rounded-md border border-accent/30 bg-accent/10 px-2.5 py-1.5 text-[11px] font-medium text-indigo-400 transition-colors hover:bg-accent/20 disabled:opacity-50"
             >
               {busy ? 'Syncing...' : 'Sync now'}
             </button>
@@ -1796,7 +1796,7 @@ function AIAssistantsCard() {
         <button
           disabled={busy || !name.trim()}
           onClick={create}
-          className="shrink-0 rounded-md border border-accent/30 bg-accent/10 px-2.5 py-1.5 text-[11px] font-medium text-accent transition-colors hover:bg-accent/20 disabled:opacity-50"
+          className="shrink-0 rounded-md border border-accent/30 bg-accent/10 px-2.5 py-1.5 text-[11px] font-medium text-indigo-400 transition-colors hover:bg-accent/20 disabled:opacity-50"
         >
           {busy ? 'Working...' : 'Create key'}
         </button>

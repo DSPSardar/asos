@@ -14,28 +14,28 @@ const POLL_MS = 30_000;
 const SCORE_STYLE = {
   HOT:  { bg: 'rgba(239,68,68,0.12)',  border: 'rgba(239,68,68,0.3)',  text: '#f87171', dot: '#ef4444' },
   WARM: { bg: 'rgba(245,158,11,0.12)', border: 'rgba(245,158,11,0.3)', text: '#fbbf24', dot: '#f59e0b' },
-  COLD: { bg: 'rgba(100,116,139,0.12)',border: 'rgba(100,116,139,0.3)',text: '#94a3b8', dot: '#64748b' },
+  COLD: { bg: 'rgba(127,147,181,0.12)',border: 'rgba(127,147,181,0.3)',text: '#9fb0ce', dot: '#7f93b5' },
 };
 
 // Maps the LeadStage enum to display labels/colors. Order matters — it is
 // the left-to-right order of the chart.
 const STAGE_META = {
-  NEW:         { stage: 'New',      color: '#6366f1' },
-  QUALIFYING:  { stage: 'Qual.',    color: '#8b5cf6' },
+  NEW:         { stage: 'New',      color: '#c15f3c' },
+  QUALIFYING:  { stage: 'Qual.',    color: '#e5a488' },
   DIAGNOSED:   { stage: 'Diag.',    color: '#a855f7' },
   PROPOSED:    { stage: 'Proposal', color: '#d946ef' },
   CLOSED_WON:  { stage: 'Won',      color: '#10b981' },
-  CLOSED_LOST: { stage: 'Lost',     color: '#475569' },
+  CLOSED_LOST: { stage: 'Lost',     color: '#5a6b8c' },
 };
 
 // Demo-mode only — real tenants get live counts from /leads/pipeline.
 const DEMO_PIPELINE = [
-  { stage: 'New',      count: 47, color: '#6366f1' },
-  { stage: 'Qual.',    count: 32, color: '#8b5cf6' },
+  { stage: 'New',      count: 47, color: '#c15f3c' },
+  { stage: 'Qual.',    count: 32, color: '#e5a488' },
   { stage: 'Diag.',    count: 18, color: '#a855f7' },
   { stage: 'Proposal', count: 9,  color: '#d946ef' },
   { stage: 'Won',      count: 11, color: '#10b981' },
-  { stage: 'Lost',     count: 6,  color: '#475569' },
+  { stage: 'Lost',     count: 6,  color: '#5a6b8c' },
 ];
 
 const DEMO_AGENTS = [
@@ -612,11 +612,11 @@ function PipelineSnapshot({ isDemo }) {
       <div className="h-56 px-3 pb-4 pt-1">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={PIPELINE} margin={{ top: 8, right: 8, left: -16, bottom: 0 }} barCategoryGap="22%">
-            <XAxis dataKey="stage" stroke="#475569" tick={{ fill: '#64748b', fontSize: 10 }} tickLine={false} axisLine={{ stroke: '#1e293b' }} />
-            <YAxis stroke="#475569" tick={{ fill: '#64748b', fontSize: 10 }} tickLine={false} axisLine={false} width={32} />
-            <Tooltip cursor={{ fill: 'rgba(99,102,241,0.06)' }}
-                     contentStyle={{ background: 'rgba(15,23,42,0.95)', border: '1px solid rgba(99,102,241,0.25)', borderRadius: 8, fontSize: 12 }}
-                     labelStyle={{ color: '#94a3b8' }} itemStyle={{ color: '#f1f5f9' }}
+            <XAxis dataKey="stage" stroke="#5a6b8c" tick={{ fill: '#7f93b5', fontSize: 10 }} tickLine={false} axisLine={{ stroke: '#1f2a3d' }} />
+            <YAxis stroke="#5a6b8c" tick={{ fill: '#7f93b5', fontSize: 10 }} tickLine={false} axisLine={false} width={32} />
+            <Tooltip cursor={{ fill: 'rgba(176,82,47,0.06)' }}
+                     contentStyle={{ background: 'rgba(22,27,36,0.95)', border: '1px solid rgba(176,82,47,0.25)', borderRadius: 8, fontSize: 12 }}
+                     labelStyle={{ color: '#9fb0ce' }} itemStyle={{ color: '#e9edf8' }}
                      formatter={(v) => [`${v} leads`, '']} separator="" />
             <Bar dataKey="count" radius={[4, 4, 0, 0]}>
               {PIPELINE.map((p, i) => <Cell key={i} fill={p.color} />)}
@@ -674,7 +674,7 @@ function SectionHeader({ title, hint, cta, ctaHref }) {
         <h2 className="text-sm font-semibold tracking-tight text-slate-100">{title}</h2>
         {hint && <span className="text-xs text-slate-500">{hint}</span>}
       </div>
-      {cta && <a href={ctaHref} className="text-xs text-slate-500 transition-colors hover:text-accent">{cta}</a>}
+      {cta && <a href={ctaHref} className="text-xs text-slate-500 transition-colors hover:text-indigo-400">{cta}</a>}
     </div>
   );
 }

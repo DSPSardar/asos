@@ -320,7 +320,7 @@ export default function AdsPerformance() {
               </select>
               <div className="flex gap-2">
                 <button type="button" onClick={() => loadSavedDrafts(false)} disabled={loadingSaved} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300 transition hover:bg-emerald-500/20 disabled:opacity-40">{loadingSaved ? <Spinner /> : null}{loadingSaved ? 'Loading…' : 'Load Saved'}</button>
-                <button type="button" onClick={() => extract(false)} disabled={isExtracting || !sourceUrl.trim()} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent/20 px-3 py-2 text-xs text-accent transition hover:bg-accent/30 disabled:opacity-40">{isExtracting ? <Spinner /> : null}{isExtracting ? 'Extracting…' : 'Extract DNA'}</button>
+                <button type="button" onClick={() => extract(false)} disabled={isExtracting || !sourceUrl.trim()} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-accent/20 px-3 py-2 text-xs text-indigo-400 transition hover:bg-accent/30 disabled:opacity-40">{isExtracting ? <Spinner /> : null}{isExtracting ? 'Extracting…' : 'Extract DNA'}</button>
                 <button type="button" onClick={generate} disabled={isGenerating || !brandProfile?.id} className="flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-accent to-accent2 px-3 py-2 text-xs text-white transition disabled:opacity-40">{isGenerating ? <Spinner white /> : null}{isGenerating ? 'Generating…' : 'Generate'}</button>
               </div>
             </div>
@@ -394,7 +394,7 @@ export default function AdsPerformance() {
                     <div className="flex gap-2">
                       <button type="button" onClick={prevCard} disabled={activeIdx === 0} className="rounded-md border border-slate-700/60 px-3 py-1.5 text-xs text-slate-400 disabled:opacity-30 hover:border-slate-500">← Prev</button>
                       <button type="button" onClick={nextCard} disabled={activeIdx === drafts.length - 1} className="rounded-md border border-slate-700/60 px-3 py-1.5 text-xs text-slate-400 disabled:opacity-30 hover:border-slate-500">Skip →</button>
-                      <button type="button" onClick={saveCurrent} className="rounded-md border border-accent/30 bg-accent/10 px-3 py-1.5 text-xs text-accent hover:bg-accent/20">✓ Save</button>
+                      <button type="button" onClick={saveCurrent} className="rounded-md border border-accent/30 bg-accent/10 px-3 py-1.5 text-xs text-indigo-400 hover:bg-accent/20">✓ Save</button>
                       <button type="button" onClick={() => generateDraftImage(activeDraft.id)} disabled={!!imageGeneratingId} className="ml-auto flex items-center gap-1.5 rounded-md border border-violet-500/30 bg-violet-500/10 px-3 py-1.5 text-xs text-violet-300 transition hover:bg-violet-500/20 disabled:opacity-40">
                         {imageGeneratingId === activeDraft.id ? <Spinner /> : '🎨'}
                         {imageGeneratingId === activeDraft.id ? 'Generating…' : 'Generate Image'}
@@ -424,7 +424,7 @@ export default function AdsPerformance() {
                     <div className="text-[10px] uppercase tracking-wider text-slate-500 mb-2">All Variants</div>
                     <div className="flex flex-wrap gap-1.5">
                       {drafts.map((d, i) => (
-                        <button type="button" key={d.id} onClick={() => setActiveIdx(i)} className={`rounded-full border px-2.5 py-0.5 text-[10px] font-medium transition-colors ${i === activeIdx ? 'border-accent/40 bg-accent/20 text-accent' : d.status === 'SAVED' ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : d.status === 'PUBLISHED' ? 'border-blue-500/30 bg-blue-500/10 text-blue-300' : 'border-slate-700/60 text-slate-500 hover:text-slate-300'}`}>{i + 1}</button>
+                        <button type="button" key={d.id} onClick={() => setActiveIdx(i)} className={`rounded-full border px-2.5 py-0.5 text-[10px] font-medium transition-colors ${i === activeIdx ? 'border-accent/40 bg-accent/20 text-indigo-400' : d.status === 'SAVED' ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-300' : d.status === 'PUBLISHED' ? 'border-blue-500/30 bg-blue-500/10 text-blue-300' : 'border-slate-700/60 text-slate-500 hover:text-slate-300'}`}>{i + 1}</button>
                       ))}
                     </div>
                   </div>
@@ -552,7 +552,7 @@ export default function AdsPerformance() {
               <div className="flex items-center gap-1 px-6 pt-4">
                 {[1,2,3,4].map((s) => (
                   <div key={s} className="flex items-center gap-1">
-                    <div className={`flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold transition-colors ${s < wizardStep ? 'bg-accent text-white' : s === wizardStep ? 'bg-accent/30 text-accent border border-accent/50' : 'bg-slate-800 text-slate-500'}`}>{s < wizardStep ? '✓' : s}</div>
+                    <div className={`flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold transition-colors ${s < wizardStep ? 'bg-accent text-white' : s === wizardStep ? 'bg-accent/30 text-indigo-400 border border-accent/50' : 'bg-slate-800 text-slate-500'}`}>{s < wizardStep ? '✓' : s}</div>
                     {s < 4 && <div className={`h-px w-8 transition-colors ${s < wizardStep ? 'bg-accent/50' : 'bg-slate-800'}`} />}
                   </div>
                 ))}
@@ -571,7 +571,7 @@ export default function AdsPerformance() {
                   <Field label="Objective *">
                     <div className="grid grid-cols-2 gap-2">
                       {OBJECTIVES.map((o) => (
-                        <button key={o.value} type="button" onClick={() => setWizardForm((p) => ({ ...p, objective: o.value }))} className={`rounded-lg border px-3 py-2.5 text-left transition ${wizardForm.objective === o.value ? 'border-accent/50 bg-accent/15 text-accent' : 'border-slate-700/60 text-slate-400 hover:border-slate-500'}`}>
+                        <button key={o.value} type="button" onClick={() => setWizardForm((p) => ({ ...p, objective: o.value }))} className={`rounded-lg border px-3 py-2.5 text-left transition ${wizardForm.objective === o.value ? 'border-accent/50 bg-accent/15 text-indigo-400' : 'border-slate-700/60 text-slate-400 hover:border-slate-500'}`}>
                           <div className="text-xs font-medium">{o.label}</div>
                           <div className="text-[10px] text-slate-500 mt-0.5">{o.desc}</div>
                         </button>
@@ -682,7 +682,7 @@ export default function AdsPerformance() {
             {/* Footer buttons */}
             <div className="flex items-center justify-between border-t border-slate-800/60 px-6 py-4">
               {launchResult ? (
-                <button type="button" onClick={closeWizard} className="w-full rounded-lg bg-accent/20 border border-accent/30 px-4 py-2 text-sm text-accent hover:bg-accent/30">Done</button>
+                <button type="button" onClick={closeWizard} className="w-full rounded-lg bg-accent/20 border border-accent/30 px-4 py-2 text-sm text-indigo-400 hover:bg-accent/30">Done</button>
               ) : (
                 <>
                   <button type="button" onClick={wizardStep === 1 ? closeWizard : prevStep} className="rounded-lg border border-slate-700/60 px-4 py-2 text-sm text-slate-400 transition hover:border-slate-500">{wizardStep === 1 ? 'Cancel' : '← Back'}</button>
@@ -708,7 +708,7 @@ export default function AdsPerformance() {
 // ─────────────────────────────────────────────────────────────
 function TabBtn({ active, onClick, children }) {
   return (
-    <button type="button" onClick={onClick} className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${active ? 'bg-accent/20 text-accent' : 'text-slate-400 hover:text-slate-200'}`}>{children}</button>
+    <button type="button" onClick={onClick} className={`rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${active ? 'bg-accent/20 text-indigo-400' : 'text-slate-400 hover:text-slate-200'}`}>{children}</button>
   );
 }
 

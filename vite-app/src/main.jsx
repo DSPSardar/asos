@@ -29,11 +29,11 @@ class ErrorBoundary extends React.Component {
   render() {
     if (this.state.error) {
       return (
-        <div style={{ minHeight:'100vh', background:'#030712', display:'flex', alignItems:'center', justifyContent:'center', flexDirection:'column', gap:16, color:'#f1f5f9', fontFamily:'sans-serif', padding:24 }}>
+        <div style={{ minHeight:'100vh', background:'#0b1f36', display:'flex', alignItems:'center', justifyContent:'center', flexDirection:'column', gap:16, color:'#e9edf8', fontFamily:'sans-serif', padding:24 }}>
           <div style={{ fontSize:32 }}>⚠</div>
           <div style={{ fontSize:16, fontWeight:600 }}>Something went wrong</div>
-          <div style={{ fontSize:12, color:'#64748b', maxWidth:400, textAlign:'center' }}>{this.state.error.message}</div>
-          <button onClick={() => window.location.reload()} style={{ marginTop:8, padding:'8px 20px', borderRadius:8, background:'#6366f1', color:'#fff', border:'none', cursor:'pointer', fontSize:13 }}>Reload page</button>
+          <div style={{ fontSize:12, color:'#7f93b5', maxWidth:400, textAlign:'center' }}>{this.state.error.message}</div>
+          <button onClick={() => window.location.reload()} style={{ marginTop:8, padding:'8px 20px', borderRadius:8, background:'#c15f3c', color:'#fff', border:'none', cursor:'pointer', fontSize:13 }}>Reload page</button>
         </div>
       );
     }
@@ -60,8 +60,8 @@ function AuthInitializer({ children }) {
 
   if (!ready) {
     return (
-      <div style={{ minHeight:'100vh', background:'#030712', display:'flex', alignItems:'center', justifyContent:'center' }}>
-        <div style={{ width:32, height:32, border:'2px solid rgba(99,102,241,0.3)', borderTopColor:'#6366f1', borderRadius:'50%', animation:'spin 0.8s linear infinite' }} />
+      <div style={{ minHeight:'100vh', background:'#0b1f36', display:'flex', alignItems:'center', justifyContent:'center' }}>
+        <div style={{ width:32, height:32, border:'2px solid rgba(176,82,47,0.3)', borderTopColor:'#c15f3c', borderRadius:'50%', animation:'spin 0.8s linear infinite' }} />
         <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
       </div>
     );

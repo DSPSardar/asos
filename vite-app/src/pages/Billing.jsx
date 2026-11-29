@@ -142,7 +142,7 @@ export default function Billing() {
             href="https://stripe.com"
             target="_blank"
             rel="noreferrer"
-            className="hidden items-center gap-1.5 text-xs text-slate-500 transition-colors hover:text-accent sm:inline-flex"
+            className="hidden items-center gap-1.5 text-xs text-slate-500 transition-colors hover:text-indigo-400 sm:inline-flex"
           >
             <span className="inline-block h-1.5 w-1.5 rounded-full bg-violet-400" />
             Powered by Stripe
@@ -209,11 +209,11 @@ function CurrentPlanCard({ cycle, setCycle, onUpdateCard }) {
           <div className="mt-2 inline-flex items-center rounded-lg border border-slate-700/60 bg-surface/50 p-0.5">
             <button
               onClick={() => setCycle('monthly')}
-              className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${cycle === 'monthly' ? 'bg-accent/20 text-accent' : 'text-slate-400 hover:text-slate-200'}`}
+              className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${cycle === 'monthly' ? 'bg-accent/20 text-indigo-400' : 'text-slate-400 hover:text-slate-200'}`}
             >Monthly</button>
             <button
               onClick={() => setCycle('yearly')}
-              className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${cycle === 'yearly' ? 'bg-accent/20 text-accent' : 'text-slate-400 hover:text-slate-200'}`}
+              className={`rounded-md px-3 py-1 text-xs font-medium transition-colors ${cycle === 'yearly' ? 'bg-accent/20 text-indigo-400' : 'text-slate-400 hover:text-slate-200'}`}
             >Yearly <span className="ml-1 rounded bg-emerald-500/20 px-1 text-[9px] text-emerald-300">Save 17%</span></button>
           </div>
           <p className="mt-3 text-xs text-slate-500">
@@ -268,7 +268,7 @@ function PlanCard({ plan, cycle, onSubscribe }) {
   return (
     <div className={`relative flex flex-col rounded-xl border p-5 transition-all ${
       isHighlight
-        ? 'border-violet-500/60 bg-gradient-to-b from-violet-500/10 to-transparent shadow-[0_0_30px_rgba(139,92,246,0.18)]'
+        ? 'border-violet-500/60 bg-gradient-to-b from-violet-500/10 to-transparent shadow-[0_0_30px_rgba(193,95,60,0.18)]'
         : 'border-slate-800/60 bg-surface/30 hover:border-slate-700'
     }`}>
       {plan.badge && (
@@ -286,7 +286,7 @@ function PlanCard({ plan, cycle, onSubscribe }) {
       <ul className="mt-4 flex-1 space-y-2">
         {plan.features.map((f, i) => (
           <li key={i} className="flex items-start gap-2 text-xs text-slate-300">
-            <svg viewBox="0 0 24 24" fill="none" stroke={isHighlight ? '#a78bfa' : '#64748b'} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="mt-0.5 h-3.5 w-3.5 shrink-0">
+            <svg viewBox="0 0 24 24" fill="none" stroke={isHighlight ? '#e5a488' : '#7f93b5'} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="mt-0.5 h-3.5 w-3.5 shrink-0">
               <path d="M5 12l5 5L20 7" />
             </svg>
             {f}
@@ -429,7 +429,7 @@ function InvoiceTable({ onDownload }) {
                 <td className="px-6 py-3 text-right">
                   <button
                     onClick={() => onDownload(inv)}
-                    className="text-[11px] text-accent transition-colors hover:underline"
+                    className="text-[11px] text-indigo-400 transition-colors hover:underline"
                   >
                     Download PDF →
                   </button>
@@ -534,7 +534,7 @@ function UpgradeModal({ plan, proration, onClose, onConfirm }) {
         <ul className="mt-3 space-y-1.5 rounded-lg border border-slate-800/60 bg-surface/30 p-3 text-xs text-slate-300">
           {plan.features.slice(0, 4).map((f, i) => (
             <li key={i} className="flex items-start gap-2">
-              <svg viewBox="0 0 24 24" fill="none" stroke="#a78bfa" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="mt-0.5 h-3.5 w-3.5 shrink-0">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#e5a488" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="mt-0.5 h-3.5 w-3.5 shrink-0">
                 <path d="M5 12l5 5L20 7" />
               </svg>
               {f}

@@ -247,7 +247,7 @@ function LiveInsights() {
               <>
                 <button
                   onClick={() => navigate('/leads')}
-                  className="rounded-md border border-accent/30 bg-accent/10 px-2.5 py-1 text-[11px] font-medium text-accent hover:bg-accent/20"
+                  className="rounded-md border border-accent/30 bg-accent/10 px-2.5 py-1 text-[11px] font-medium text-indigo-400 hover:bg-accent/20"
                 >
                   Open lead
                 </button>
@@ -311,7 +311,7 @@ function DemoInsights() {
               <>
                 <button
                   onClick={() => alert(`Demo: would ${s.primary.toLowerCase()} for ${s.name}`)}
-                  className="rounded-md border border-accent/30 bg-accent/10 px-2.5 py-1 text-[11px] font-medium text-accent hover:bg-accent/20"
+                  className="rounded-md border border-accent/30 bg-accent/10 px-2.5 py-1 text-[11px] font-medium text-indigo-400 hover:bg-accent/20"
                 >
                   {s.primary}
                 </button>
@@ -477,32 +477,32 @@ function SentimentChart({ className = '', data }) {
                 <stop offset="100%" stopColor="#10b981" stopOpacity={0.25} />
               </linearGradient>
               <linearGradient id="grNeu" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%"   stopColor="#64748b" stopOpacity={0.7} />
-                <stop offset="100%" stopColor="#64748b" stopOpacity={0.2} />
+                <stop offset="0%"   stopColor="#7f93b5" stopOpacity={0.7} />
+                <stop offset="100%" stopColor="#7f93b5" stopOpacity={0.2} />
               </linearGradient>
               <linearGradient id="grNeg" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%"   stopColor="#ef4444" stopOpacity={0.85} />
                 <stop offset="100%" stopColor="#ef4444" stopOpacity={0.2} />
               </linearGradient>
             </defs>
-            <CartesianGrid stroke="#1e293b" strokeDasharray="3 3" />
-            <XAxis dataKey="day" stroke="#475569" tick={{ fill: '#64748b', fontSize: 10 }} tickLine={false} axisLine={{ stroke:'#1e293b' }} />
-            <YAxis stroke="#475569" tick={{ fill: '#64748b', fontSize: 10 }} tickLine={false} axisLine={false}
+            <CartesianGrid stroke="#1f2a3d" strokeDasharray="3 3" />
+            <XAxis dataKey="day" stroke="#5a6b8c" tick={{ fill: '#7f93b5', fontSize: 10 }} tickLine={false} axisLine={{ stroke:'#1f2a3d' }} />
+            <YAxis stroke="#5a6b8c" tick={{ fill: '#7f93b5', fontSize: 10 }} tickLine={false} axisLine={false}
               tickFormatter={(v) => `${Math.round(v * 100)}%`} width={36} />
             <Tooltip
-              contentStyle={{ background:'rgba(15,23,42,0.95)', border:'1px solid rgba(99,102,241,0.25)', borderRadius:8, fontSize:12 }}
-              labelStyle={{ color:'#94a3b8' }} itemStyle={{ color:'#f1f5f9' }}
+              contentStyle={{ background:'rgba(22,27,36,0.95)', border:'1px solid rgba(176,82,47,0.25)', borderRadius:8, fontSize:12 }}
+              labelStyle={{ color:'#9fb0ce' }} itemStyle={{ color:'#e9edf8' }}
               formatter={(v, k) => [`${v}%`, k]}
             />
             <Area type="monotone" dataKey="positive" stackId="1" stroke="#10b981" fill="url(#grPos)" />
-            <Area type="monotone" dataKey="neutral"  stackId="1" stroke="#64748b" fill="url(#grNeu)" />
+            <Area type="monotone" dataKey="neutral"  stackId="1" stroke="#7f93b5" fill="url(#grNeu)" />
             <Area type="monotone" dataKey="negative" stackId="1" stroke="#ef4444" fill="url(#grNeg)" />
           </AreaChart>
         </ResponsiveContainer>
       </div>
       <div className="flex flex-wrap items-center gap-4 border-t border-slate-800/60 px-5 py-3 text-xs">
         <Legend color="#10b981" label="Positive" />
-        <Legend color="#64748b" label="Neutral" />
+        <Legend color="#7f93b5" label="Neutral" />
         <Legend color="#ef4444" label="Negative" />
       </div>
     </div>
@@ -543,7 +543,7 @@ function DigestBox({ bullets, live = false }) {
         {!live && (
           <button
             onClick={() => alert('Demo: would email digest to team')}
-            className="rounded-md border border-accent/30 bg-accent/10 px-2.5 py-1.5 text-[11px] font-medium text-accent hover:bg-accent/20"
+            className="rounded-md border border-accent/30 bg-accent/10 px-2.5 py-1.5 text-[11px] font-medium text-indigo-400 hover:bg-accent/20"
           >
             Email digest →
           </button>
