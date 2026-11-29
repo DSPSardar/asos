@@ -2,9 +2,11 @@
 //
 // The one place that reads or writes tenant.settings.agentBuilderEnabled.
 //
-// The Agent Builder is off for every tenant unless an operator turns it on
-// (SUPERADMIN route in modules/admin). A tenant admin cannot grant it to
-// their own account: settings.service strips the key from PUT /settings.
+// New accounts start with the Agent Builder on (newTenantSettings, applied at
+// sign-up). Accounts that existed before that stay off until an operator
+// turns it on (SUPERADMIN switch in the Admin Panel), and an operator can
+// turn it off for anyone. A tenant admin cannot change it on their own
+// account: settings.service strips the key from PUT /settings.
 //
 // The DSP tenant is permanently excluded. Its WhatsApp agent runs on the
 // existing AiConfig path and must never be switched onto builder-managed
@@ -31,6 +33,14 @@ const isAgentBuilderEnabled = (tenant) => {
   return settings[FLAG_KEY] === true;
 };
 
+// Settings a brand-new tenant starts with. Since the public landing page
+// invites every visitor to build an agent, accounts created from now on get
+// the Agent Builder without waiting for an operator. Accounts that already
+// existed are not changed (switch them on in the Admin Panel), and the
+// protected tenant is unaffected: it is never created through sign-up, and
+// isAgentBuilderEnabled() answers false for it whatever is stored.
+const newTenantSettings = () => ({ [FLAG_KEY]: true });
+
 const httpError = (message, statusCode) => Object.assign(new Error(message), { statusCode, expose: true });
 
 // Operator-only. Callers are responsible for authorisation (the admin route
@@ -53,4 +63,4 @@ const setAgentBuilderFlag = async (tenantId, enabled) => {
   return { id: updated.id, [FLAG_KEY]: isAgentBuilderEnabled(updated) };
 };
 
-module.exports = { FLAG_KEY, PROTECTED_TENANT_IDS, isProtectedTenant, isAgentBuilderEnabled, setAgentBuilderFlag };
+module.exports = { FLAG_KEY, PROTECTED_TENANT_IDS, isProtectedTenant, isAgentBuilderEnabled, setAgentBuilderFlag, newTenantSettings };
