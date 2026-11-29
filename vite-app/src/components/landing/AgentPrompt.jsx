@@ -32,7 +32,7 @@ export default function AgentPrompt({ id = 'hero', align = 'left' }) {
         <label htmlFor={inputId} className="mb-2 block text-sm font-semibold text-dsp-soft">
           What should your agent do?
         </label>
-        <div className="lp-card flex flex-col gap-2 rounded-xl p-2 focus-within:border-dsp-gold/70 sm:flex-row sm:items-center">
+        <div className="flex flex-col gap-2 rounded-xl border border-white/20 bg-white/[0.06] p-2 focus-within:border-dsp-tint sm:flex-row sm:items-center">
           <input
             id={inputId}
             type="text"
@@ -41,7 +41,7 @@ export default function AgentPrompt({ id = 'hero', align = 'left' }) {
             placeholder="e.g. Take cake orders for my bakery"
             className="w-full min-w-0 flex-1 rounded-lg bg-transparent px-3 py-3 text-base text-white placeholder:text-dsp-muted focus:outline-none"
           />
-          <button type="submit" className="lp-btn lp-btn-primary shrink-0 px-5 py-3 text-sm">
+          <button type="submit" className="lp-btn lp-btn-primary lp-btn-caps shrink-0 px-5 text-[0.92rem]">
             Build my agent <span aria-hidden="true">→</span>
           </button>
         </div>
@@ -55,7 +55,7 @@ export default function AgentPrompt({ id = 'hero', align = 'left' }) {
             href={SIGNUP_HREF}
             title={t.hint}
             onClick={() => { saveAgentIntent({ templateKey: t.key }); trackCtaClicked(`${id}_template_${t.key}`); }}
-            className="rounded-full border border-white/15 bg-dsp-panel px-3.5 py-1.5 text-sm font-medium text-dsp-soft transition-colors hover:border-dsp-gold/60 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsp-gold"
+            className="rounded-full border border-white/25 px-3.5 py-1.5 text-sm font-medium text-white transition-colors hover:border-white hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsp-tint"
           >
             {t.label}
           </a>

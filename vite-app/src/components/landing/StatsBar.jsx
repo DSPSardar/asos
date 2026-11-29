@@ -15,11 +15,11 @@ const FACTS = [
 
 export default function StatsBar() {
   return (
-    <section aria-label="What you can rely on" className="border-y border-white/[0.08] bg-dsp-ink1/60">
+    <section aria-label="What you can rely on" className="border-y border-white/[0.12] bg-dsp-ink">
       <dl className="mx-auto grid max-w-6xl grid-cols-1 gap-x-8 gap-y-6 px-5 py-10 sm:grid-cols-2 sm:px-6 lg:grid-cols-4">
         {FACTS.map((fact) => (
           <div key={fact.title} className="flex gap-3">
-            <span aria-hidden="true" className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-dsp-mint/15 text-[11px] font-bold text-dsp-mint">✓</span>
+            <span aria-hidden="true" className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-dsp-live/15 text-[11px] font-bold text-dsp-live">✓</span>
             <div>
               <dt className="text-sm font-semibold text-white">{fact.title}</dt>
               <dd className="mt-1 text-sm leading-relaxed text-dsp-muted">{fact.body}</dd>

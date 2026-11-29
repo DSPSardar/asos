@@ -164,8 +164,7 @@ export default function AgentPipeline() {
       id="demo"
       ref={sectionRef}
       aria-labelledby="demo-heading"
-      className="border-y border-white/[0.08]"
-      style={{ background: 'rgba(255,195,77,0.025)' }}
+      className="border-y border-white/[0.12] bg-dsp-ink"
     >
       <div className="lp-section">
         <div className="text-center mb-12">
@@ -226,12 +225,12 @@ export default function AgentPipeline() {
               <p
                 aria-live="off"
                 className="rounded-2xl rounded-tr-sm px-4 py-3 text-sm text-white leading-relaxed min-h-[124px] md:min-h-[76px]"
-                style={{ background: 'rgba(255,195,77,0.12)', border: '1px solid rgba(255,195,77,0.2)' }}
+                style={{ background: 'rgba(229,164,136,0.12)', border: '1px solid rgba(229,164,136,0.2)' }}
               >
                 <span aria-hidden="true">{typed}</span>
                 <span className="sr-only">{CLOSER_REPLY}</span>
                 {step === 3 && typed.length < CLOSER_REPLY.length && (
-                  <span aria-hidden="true" className="inline-block w-1.5 h-4 ml-0.5 align-middle bg-dsp-gold animate-pulse" />
+                  <span aria-hidden="true" className="inline-block w-1.5 h-4 ml-0.5 align-middle bg-dsp-accent animate-pulse" />
                 )}
               </p>
               <div className="mt-3 font-mono text-xs flex items-center gap-3">
@@ -255,7 +254,7 @@ export default function AgentPipeline() {
                   <span
                     className={`px-3 py-1.5 rounded-full text-[11px] font-mono font-semibold transition-colors duration-300 ${
                       i <= stageIdx
-                        ? 'text-dsp-gold border border-white/[0.08] bg-dsp-gold/15'
+                        ? 'text-dsp-tint border border-white/[0.12] bg-dsp-tint/15'
                         : 'text-dsp-muted border border-slate-700/60'
                     }`}
                   >
@@ -276,7 +275,7 @@ export default function AgentPipeline() {
           <button
             type="button"
             onClick={reduced ? showFinalState : startLoop}
-            className="px-5 py-2.5 rounded-xl text-sm font-semibold text-dsp-soft border border-white/[0.08] bg-slate-900/60 hover:border-white/[0.08] hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsp-gold"
+            className="px-5 py-2.5 rounded-xl text-sm font-semibold text-dsp-soft border border-white/[0.12] bg-slate-900/60 hover:border-white/[0.12] hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsp-tint"
           >
             ↻ Replay
           </button>
@@ -301,14 +300,14 @@ function Dot({ active }) {
   if (!active) return null;
   return (
     <span aria-hidden="true" className="relative flex w-2 h-2 ml-1">
-      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-dsp-mint opacity-75" />
-      <span className="relative inline-flex rounded-full w-2 h-2 bg-dsp-mint" />
+      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-dsp-live opacity-75" />
+      <span className="relative inline-flex rounded-full w-2 h-2 bg-dsp-live" />
     </span>
   );
 }
 
 function valueClass(tone) {
   if (tone === 'hot')    return 'text-red-400 font-semibold';
-  if (tone === 'accent') return 'text-dsp-gold font-semibold';
+  if (tone === 'accent') return 'text-dsp-tint font-semibold';
   return 'text-dsp-soft';
 }

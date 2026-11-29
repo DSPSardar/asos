@@ -5,7 +5,7 @@ import { BRAND_NAME, LOGIN_HREF, NAV_LINKS, SALES_EMAIL, SIGNUP_HREF } from './l
 
 export default function LandingFooter() {
   return (
-    <footer className="border-t border-white/[0.08]">
+    <footer className="border-t border-white/[0.12] bg-dsp-ink">
       <div className="max-w-6xl mx-auto px-6 py-14">
         <div className="flex flex-col md:flex-row md:items-start gap-10 md:gap-6">
           <div className="md:flex-1">
@@ -24,7 +24,7 @@ export default function LandingFooter() {
                 <li key={link.href}>
                   <a
                     href={link.href}
-                    className="text-sm text-dsp-muted hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsp-gold rounded"
+                    className="text-sm text-dsp-muted hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsp-tint rounded"
                   >
                     {link.label}
                   </a>
@@ -37,19 +37,19 @@ export default function LandingFooter() {
             <FooterHeading>Get started</FooterHeading>
             <ul className="space-y-2.5">
               <li>
-                <a href={SIGNUP_HREF} className="text-sm text-dsp-muted hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsp-gold rounded">
+                <a href={SIGNUP_HREF} className="text-sm text-dsp-muted hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsp-tint rounded">
                   Start free trial
                 </a>
               </li>
               <li>
-                <a href={LOGIN_HREF} className="text-sm text-dsp-muted hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsp-gold rounded">
+                <a href={LOGIN_HREF} className="text-sm text-dsp-muted hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsp-tint rounded">
                   Sign in
                 </a>
               </li>
               <li>
                 <a
                   href={`mailto:${SALES_EMAIL}?subject=${encodeURIComponent(`${BRAND_NAME} Demo Request`)}`}
-                  className="text-sm text-dsp-muted hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsp-gold rounded"
+                  className="text-sm text-dsp-muted hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsp-tint rounded"
                 >
                   Contact sales
                 </a>
@@ -61,12 +61,12 @@ export default function LandingFooter() {
             <FooterHeading>Legal</FooterHeading>
             <ul className="space-y-2.5">
               <li>
-                <a href="/privacy" className="text-sm text-dsp-muted hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsp-gold rounded">
+                <a href="/privacy" className="text-sm text-dsp-muted hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsp-tint rounded">
                   Privacy Policy
                 </a>
               </li>
               <li>
-                <a href="/terms" className="text-sm text-dsp-muted hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsp-gold rounded">
+                <a href="/terms" className="text-sm text-dsp-muted hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsp-tint rounded">
                   Terms of Service
                 </a>
               </li>

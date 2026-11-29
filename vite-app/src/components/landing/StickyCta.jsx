@@ -20,8 +20,8 @@ export default function StickyCta() {
 
   return (
     <div
-      className={`fixed inset-x-0 bottom-0 z-40 border-t border-white/10 px-4 py-3 backdrop-blur-xl transition-transform duration-200 md:hidden ${show ? 'translate-y-0' : 'invisible translate-y-full'}`}
-      style={{ background: 'rgba(14,17,22,0.92)' }}
+      className={`fixed inset-x-0 bottom-0 z-40 border-t border-white/[0.12] px-4 py-3 backdrop-blur-xl transition-transform duration-200 md:hidden ${show ? 'translate-y-0' : 'invisible translate-y-full'}`}
+      style={{ background: 'rgba(11,31,54,0.94)' }}
     >
       <CtaButton href={SIGNUP_HREF} track="sticky_mobile" className="w-full">Build my agent — free for 14 days</CtaButton>
     </div>

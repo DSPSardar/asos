@@ -7,9 +7,9 @@ import React from 'react';
 import { trackCtaClicked } from '@lib/analytics';
 
 const SIZES = {
-  sm: 'px-4 py-2 text-sm',
-  md: 'px-5 py-3 text-sm',
-  lg: 'px-7 py-4 text-base',
+  sm: 'px-4 text-sm !min-h-[40px]',
+  md: 'px-6 text-base',
+  lg: 'px-7 text-base',
 };
 
 export default function CtaButton({
