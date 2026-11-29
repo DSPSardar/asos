@@ -129,3 +129,50 @@ test('the pending hold carries the enrolment form link', async () => {
   assert.equal(sent.length, 1);
   assert.match(sent[0].content, /mastery\/enrol/);
 });
+
+test('withVerifyPromise: every Mastery ack says the payment will be verified and access follows — once', () => {
+  const P = gate.VERIFY_PROMISE;
+  const en = { ...lead, language: 'en' };
+  assert.match(P.en, /verify your payment/i);
+  assert.match(P.en, /access to the course/i);
+  assert.match(P.roman_ur, /payment verify karegi/i);
+  assert.match(P.roman_ur, /course ka access/i);
+
+  // Configured text that says neither, or only one of the two: the line is added.
+  assert.equal(gate.withVerifyPromise('Thank you!', { tenant, lead: en }), `Thank you!\n\n${P.en}`);
+  assert.ok(gate.withVerifyPromise('Our team will verify it and confirm your seat shortly.', { tenant, lead: en }).endsWith(P.en));
+  // Text that already promises both is left alone, in any of the three languages.
+  for (const full of ['We will verify the payment and then open your course access.', P.en, P.roman_ur, P.ur]) {
+    assert.equal(gate.withVerifyPromise(full, { tenant, lead: en }), full);
+  }
+  // Applying it twice never doubles the line.
+  const once = gate.withVerifyPromise('Thanks!', { tenant, lead: en });
+  assert.equal(gate.withVerifyPromise(once, { tenant, lead: en }), once);
+  // Empty text still produces the promise; a tenant can reword it.
+  assert.equal(gate.withVerifyPromise('', { tenant, lead: en }), P.en);
+  assert.equal(gate.withVerifyPromise('Thanks!', { tenant: { settings: { paymentVerifyPromiseMessage: 'Custom line.' } }, lead: en }), 'Thanks!\n\nCustom line.');
+});
+
+test('withVerifyPromise speaks the student\'s language; Roman Urdu when it is unknown', () => {
+  const line = (language) => gate.withVerifyPromise('', { tenant, lead: { ...lead, language } });
+  const P = gate.VERIFY_PROMISE;
+  assert.equal(line('en'), P.en);
+  assert.equal(line('ur'), P.ur);
+  assert.equal(line('roman_ur'), P.roman_ur);
+  assert.equal(line('mixed'), P.roman_ur);
+  assert.equal(line(null), P.roman_ur);
+  assert.equal(line('ar'), P.en);
+});
+
+test('withVerifyPromise is for course students only: another business\'s customer is not promised a course', () => {
+  assert.equal(gate.withVerifyPromise('Thanks!', { tenant, lead: { ...lead, product: 'BOOTCAMP' } }), 'Thanks!');
+  assert.equal(gate.withVerifyPromise('Thanks!', { tenant, lead: { ...lead, product: null } }), 'Thanks!');
+  assert.equal(gate.withVerifyPromise('Thanks!', { tenant }), 'Thanks!');
+});
+
+test('the full ack for a Mastery lead: thanks, verify-then-access promise, then the enrol form link', () => {
+  const ack = gate.withEnrolForm(gate.withVerifyPromise('Thank you!', { tenant, lead }), { tenant, lead });
+  const iPromise = ack.indexOf(gate.withVerifyPromise('', { tenant, lead }));
+  const iForm = ack.indexOf(gate.ENROL_FORM_URL);
+  assert.ok(iPromise > 0 && iForm > iPromise);
+});
