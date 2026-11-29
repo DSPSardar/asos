@@ -17,7 +17,7 @@ export default function LegalPage({ title, lastUpdated, children }) {
   }, [title]);
 
   return (
-    <>
+    <div className="lp min-h-screen">
       <LandingNav />
       <main className="max-w-3xl mx-auto px-6 py-16">
         <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-white mb-2">{title}</h1>
@@ -26,7 +26,7 @@ export default function LegalPage({ title, lastUpdated, children }) {
         <div className="legal-prose space-y-6 text-slate-300 leading-relaxed">{children}</div>
       </main>
       <LandingFooter />
-    </>
+    </div>
   );
 }
 

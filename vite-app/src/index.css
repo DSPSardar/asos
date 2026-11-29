@@ -1,5 +1,6 @@
 /* src/index.css — Global styles for Vite production app */
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap');
+/* Fonts are loaded from index.html (non-render-blocking). An @import here
+   would fetch the same stylesheet again and block the first paint. */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -76,3 +77,50 @@
 
 ::-webkit-scrollbar { width: 4px; height: 4px; }
 ::-webkit-scrollbar-thumb { background: rgba(99,102,241,.3); border-radius: 2px; }
+
+/* ── Public landing page (DSP colour scheme) ────────────────────────────
+   Everything is scoped under .lp so the dashboard and the sign-in page keep
+   their own look. To re-skin the landing page, change the dsp colours in
+   tailwind.config.js and the few literal values below. */
+@layer components {
+  .lp {
+    @apply bg-dsp-ink text-dsp-text font-landing;
+    background-image:
+      radial-gradient(60% 50% at 90% 0, rgba(255, 195, 77, 0.07) 0%, transparent 60%),
+      radial-gradient(60% 50% at 10% 0, rgba(84, 230, 192, 0.06) 0%, transparent 60%);
+  }
+
+  .lp-card {
+    @apply bg-dsp-panel border border-white/[0.08];
+    transition: border-color 0.2s, transform 0.2s;
+  }
+  .lp-card-hover:hover { border-color: rgba(255, 195, 77, 0.35); }
+
+  .lp-accent-text {
+    background: linear-gradient(135deg, #ffc34d, #e5a488);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .lp-serif { @apply font-serif italic font-normal; letter-spacing: 0; }
+
+  .lp-btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg font-bold text-center transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-dsp-ink;
+  }
+  .lp-btn-primary {
+    @apply bg-dsp-gold text-dsp-ink focus-visible:ring-dsp-gold;
+    box-shadow: 0 6px 24px rgba(255, 195, 77, 0.22);
+  }
+  .lp-btn-primary:hover { @apply bg-dsp-golddeep; transform: translateY(-1px); }
+  .lp-btn-ghost { @apply border border-white/15 text-dsp-text focus-visible:ring-dsp-soft; }
+  .lp-btn-ghost:hover { @apply border-dsp-gold/60 text-white; }
+
+  .lp-link { @apply text-dsp-gold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsp-gold rounded; }
+  .lp-section { @apply max-w-6xl mx-auto px-5 sm:px-6 py-16 md:py-24; }
+  .lp-h2 { @apply text-3xl md:text-[2.6rem] md:leading-[1.15] font-extrabold tracking-tight text-white; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp * { transition: none !important; animation: none !important; scroll-behavior: auto !important; }
+}

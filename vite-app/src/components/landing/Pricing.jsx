@@ -54,13 +54,13 @@ export default function Pricing() {
 
   return (
     <section id="pricing" aria-labelledby="pricing-heading">
-      <div className="max-w-6xl mx-auto px-6 py-20 md:py-28">
+      <div className="lp-section">
         <div className="text-center mb-10">
           <Eyebrow className="mb-4">Pricing</Eyebrow>
-          <h2 id="pricing-heading" className="text-3xl md:text-4xl font-bold tracking-tight text-white mb-4">
-            Plans that pay for <span className="gradient-text">themselves</span>
+          <h2 id="pricing-heading" className="lp-h2 mb-4">
+            Plans that pay for <span className="lp-serif lp-accent-text">themselves</span>
           </h2>
-          <p className="text-slate-300">
+          <p className="text-dsp-soft">
             Every plan starts with a 14-day free trial. No credit card required.
           </p>
         </div>
@@ -71,7 +71,7 @@ export default function Pricing() {
           role="group"
           aria-label="Billing cycle"
         >
-          <div className="inline-flex p-1 rounded-xl border border-indigo-500/15" style={{ background: 'rgba(15,23,42,0.6)' }}>
+          <div className="inline-flex p-1 rounded-xl border border-white/[0.08]" style={{ background: 'rgba(20,27,51,0.6)' }}>
             {[
               ['monthly', 'Monthly'],
               ['yearly', 'Yearly'],
@@ -81,10 +81,10 @@ export default function Pricing() {
                 type="button"
                 aria-pressed={cycle === value}
                 onClick={() => setCycle(value)}
-                className={`px-5 py-2 rounded-lg text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${
-                  cycle === value ? 'text-white' : 'text-slate-400 hover:text-slate-200'
+                className={`px-5 py-2 rounded-lg text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsp-gold ${
+                  cycle === value ? 'text-white' : 'text-dsp-muted hover:text-dsp-soft'
                 }`}
-                style={cycle === value ? { background: 'linear-gradient(135deg,rgba(99,102,241,0.25),rgba(139,92,246,0.2))' } : undefined}
+                style={cycle === value ? { background: 'rgba(255,195,77,0.16)' } : undefined}
               >
                 {label}
                 {/* Explicit space: JSX drops whitespace between two expression
@@ -93,7 +93,7 @@ export default function Pricing() {
                 {value === 'yearly' && (
                   <>
                     {' '}
-                    <span className="ml-2 text-[10px] font-mono text-emerald-400">save 20%</span>
+                    <span className="ml-2 text-[10px] font-mono text-dsp-mint">save 20%</span>
                   </>
                 )}
               </button>
@@ -105,35 +105,35 @@ export default function Pricing() {
           {PLANS.map((plan) => (
             <article
               key={plan.name}
-              className={`glass-card rounded-2xl p-6 flex flex-col ${
-                plan.featured ? 'border-indigo-400/40 lg:-mt-3 lg:pb-9' : ''
+              className={`lp-card rounded-2xl p-6 flex flex-col ${
+                plan.featured ? 'border-white/[0.08] lg:-mt-3 lg:pb-9' : ''
               }`}
-              style={plan.featured ? { borderColor: 'rgba(129,140,248,0.4)' } : undefined}
+              style={plan.featured ? { borderColor: 'rgba(255,195,77,0.4)' } : undefined}
             >
               {plan.featured && (
-                <span className="self-start mb-3 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider text-indigo-200 bg-indigo-500/20 border border-indigo-400/30">
-                  Most popular
+                <span className="self-start mb-3 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider text-dsp-ink bg-dsp-gold">
+                  Recommended
                 </span>
               )}
 
-              <h3 className="text-lg font-semibold text-slate-100">{plan.name}</h3>
+              <h3 className="text-lg font-semibold text-white">{plan.name}</h3>
 
               <div className="mt-4 flex items-baseline gap-1">
                 <span className="text-4xl font-bold font-mono text-white">
                   ${yearly ? plan.yearlyPerMonth : plan.monthly}
                 </span>
-                <span className="text-sm text-slate-400">/month</span>
+                <span className="text-sm text-dsp-muted">/month</span>
               </div>
-              <p className="mt-1 text-xs text-slate-400 font-mono h-4">
+              <p className="mt-1 text-xs text-dsp-muted font-mono h-4">
                 {yearly ? `billed annually — $${plan.yearlyTotal.toLocaleString()}/yr` : ''}
               </p>
 
-              <p className="mt-4 text-sm text-slate-400 leading-relaxed">{plan.blurb}</p>
+              <p className="mt-4 text-sm text-dsp-muted leading-relaxed">{plan.blurb}</p>
 
               <ul className="mt-5 space-y-2.5 flex-1">
                 {plan.features.map((feature) => (
-                  <li key={feature} className="flex items-start gap-2 text-sm text-slate-300">
-                    <span aria-hidden="true" className="text-indigo-400 mt-0.5">✓</span>
+                  <li key={feature} className="flex items-start gap-2 text-sm text-dsp-soft">
+                    <span aria-hidden="true" className="text-dsp-gold mt-0.5">✓</span>
                     {feature}
                   </li>
                 ))}
@@ -142,6 +142,7 @@ export default function Pricing() {
               <CtaButton
                 href={SIGNUP_HREF}
                 variant={plan.featured ? 'primary' : 'secondary'}
+                track={`pricing_${plan.name.toLowerCase()}`}
                 className="mt-7 block w-full"
               >
                 Start free trial
@@ -150,7 +151,7 @@ export default function Pricing() {
           ))}
         </div>
 
-        <p className="mt-8 text-center text-sm text-slate-400">
+        <p className="mt-8 text-center text-sm text-dsp-muted">
           All plans include the full dual-agent engine. Upgrade, downgrade or cancel at any time.
         </p>
       </div>

@@ -7,6 +7,8 @@ export default {
       fontFamily: {
         sans: ['Space Grotesk', 'sans-serif'],
         mono: ['JetBrains Mono', 'monospace'],
+        landing: ['Inter', 'Segoe UI', 'system-ui', 'sans-serif'],
+        serif: ['Instrument Serif', 'Georgia', 'serif'],
       },
       colors: {
         bg:       '#030712',
@@ -15,6 +17,23 @@ export default {
         surface3: '#334155',
         accent:   '#6366f1',
         accent2:  '#8b5cf6',
+        // DSP brand palette (digitalservicesprogram.com) — used by the public
+        // landing page only; the dashboard keeps the colours above.
+        dsp: {
+          ink:     '#0e1116',
+          ink1:    '#0f1528',
+          panel:   '#141b33',
+          panel2:  '#1a2240',
+          navy:    '#17204a',
+          text:    '#e9edf8',
+          soft:    '#c9d6ec',
+          muted:   '#969fbb',
+          gold:    '#ffc34d',
+          golddeep:'#e5a12c',
+          accent:  '#c15f3c',
+          tint:    '#e5a488',
+          mint:    '#54e6c0',
+        },
       },
       animation: {
         'fade-in':    'fadeIn 0.3s ease both',

@@ -1,32 +1,24 @@
-// src/components/landing/FinalCta.jsx — closing ask.
-//
-// Low-friction framing only: no countdown timers, no invented scarcity.
+// src/components/landing/FinalCta.jsx — closing ask. Repeats the hero's
+// prompt so a convinced reader does not have to scroll back up.
 import React from 'react';
-import CtaButton from './CtaButton';
-import { SIGNUP_HREF } from './links';
+import AgentPrompt from './AgentPrompt';
 
 export default function FinalCta() {
   return (
-    <section aria-labelledby="cta-heading" className="relative overflow-hidden">
+    <section aria-labelledby="cta-heading" className="relative overflow-hidden border-t border-white/[0.08]">
       <div
         aria-hidden="true"
-        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[38rem] h-[38rem] rounded-full pointer-events-none opacity-20"
-        style={{ background: 'radial-gradient(circle,#6366f1,transparent 70%)', filter: 'blur(90px)' }}
+        className="pointer-events-none absolute left-1/2 top-1/2 h-[34rem] w-[34rem] -translate-x-1/2 -translate-y-1/2 rounded-full opacity-25"
+        style={{ background: 'radial-gradient(circle,#c15f3c,transparent 70%)', filter: 'blur(90px)' }}
       />
-      <div className="relative max-w-3xl mx-auto px-6 py-20 md:py-28 text-center">
-        <h2 id="cta-heading" className="text-3xl md:text-5xl font-bold tracking-tight text-white mb-5">
-          Your next lead is <span className="gradient-text">already waiting</span>
+      <div className="relative mx-auto max-w-3xl px-5 py-20 text-center sm:px-6 md:py-28">
+        <h2 id="cta-heading" className="lp-h2 mb-4 md:text-5xl">
+          Your next customer is <span className="lp-serif lp-accent-text">already typing</span>
         </h2>
-        <p className="text-lg text-slate-300 mb-9 max-w-xl mx-auto leading-relaxed">
-          Connect your WhatsApp number and let the agents work your enquiries tonight.
-          Set-up takes minutes.
+        <p className="mx-auto mb-9 max-w-xl text-lg leading-relaxed text-dsp-soft">
+          Build the agent now, try it in the sandbox, and decide later whether it goes live.
         </p>
-        <CtaButton href={SIGNUP_HREF} size="lg">
-          Start free trial →
-        </CtaButton>
-        <p className="mt-5 text-sm text-slate-400">
-          14-day free trial · No credit card required · Cancel anytime
-        </p>
+        <AgentPrompt id="final" align="center" />
       </div>
     </section>
   );

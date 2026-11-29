@@ -64,15 +64,15 @@ describe('agent intent', () => {
 describe('landing hero', () => {
   it('renders on the server without a router or a browser (prerendering)', () => {
     const html = renderToStaticMarkup(<Hero />);
-    expect(html).toContain('What should your');
+    expect(html).toContain('Build your own WhatsApp agent');
     expect(html).toContain('action="/auth"');
     expect(html).toContain('name="tab" value="register"');
   });
 
   it('asks what the agent should do and offers the four ready-made agents', () => {
     render(<Hero />);
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/what should your agent do\?/i);
-    expect(screen.getByLabelText(/describe the agent you want/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/build your own whatsapp agent/i);
+    expect(screen.getByLabelText(/what should your agent do\?/i)).toBeInTheDocument();
     for (const t of TEMPLATE_CHOICES) {
       expect(screen.getByRole('link', { name: t.label })).toHaveAttribute('href', '/auth?tab=register');
     }
@@ -80,7 +80,7 @@ describe('landing hero', () => {
 
   it('remembers the description on submit and keeps it out of the URL', () => {
     render(<Hero />);
-    const input = screen.getByLabelText(/describe the agent you want/i);
+    const input = screen.getByLabelText(/what should your agent do\?/i);
     fireEvent.change(input, { target: { value: 'Take cake orders for my bakery' } });
     expect(input).not.toHaveAttribute('name');
     const form = input.closest('form');

@@ -11,9 +11,9 @@ export const BRAND_NAME  = import.meta.env.VITE_BRAND_NAME  || 'ASOS';
 export const SALES_EMAIL = import.meta.env.VITE_SALES_EMAIL || 'info@digitalservicesprogram.com';
 
 export const NAV_LINKS = [
-  { href: '#how',      label: 'How it works' },
-  { href: '#features', label: 'Features' },
-  { href: '#demo',     label: 'See it work' },
-  { href: '#pricing',  label: 'Pricing' },
-  { href: '#faq',      label: 'FAQ' },
+  { href: '/#how',     label: 'How it works' },
+  { href: '/#agents',  label: 'Agents' },
+  { href: '/#demo',    label: 'See it work' },
+  { href: '/#pricing', label: 'Pricing' },
+  { href: '/#faq',     label: 'FAQ' },
 ];

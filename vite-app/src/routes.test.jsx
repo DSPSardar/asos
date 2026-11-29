@@ -62,7 +62,7 @@ describe('routing', () => {
   it('renders the landing page at / when logged out', async () => {
     renderAt('/');
     expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
-      /what should your agent do/i
+      /build your own whatsapp agent/i
     );
     expect(screen.getByTestId('pathname').textContent).toBe('/');
   });
@@ -70,7 +70,7 @@ describe('routing', () => {
   it('renders the landing page at /landing when logged out', async () => {
     renderAt('/landing');
     expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
-      /what should your agent do/i
+      /build your own whatsapp agent/i
     );
     expect(screen.getByTestId('pathname').textContent).toBe('/landing');
   });
@@ -79,7 +79,7 @@ describe('routing', () => {
     loginAs('TENANT_ADMIN');
     renderAt('/');
     expect(await screen.findByTestId('shell')).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { level: 1, name: /what should your agent do/i })).toBeNull();
+    expect(screen.queryByRole('heading', { level: 1, name: /build your own whatsapp agent/i })).toBeNull();
     expect(screen.getByTestId('pathname').textContent).toBe('/dashboard');
   });
 
