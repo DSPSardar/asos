@@ -129,3 +129,29 @@ test('the pending hold carries the enrolment form link', async () => {
   assert.equal(sent.length, 1);
   assert.match(sent[0].content, /mastery\/enrol/);
 });
+
+test('withVerifyPromise: every ack says the payment will be verified and access follows — once', () => {
+  const promise = gate.DEFAULTS.verifyPromise;
+  assert.match(promise, /verify your payment/i);
+  assert.match(promise, /access to the course/i);
+
+  // Configured text that says neither, or only one of the two: the line is added.
+  assert.equal(gate.withVerifyPromise('Shukriya! Payment mil gayi.', { tenant }), `Shukriya! Payment mil gayi.\n\n${promise}`);
+  assert.ok(gate.withVerifyPromise('Our team will verify it and confirm your seat shortly.', { tenant }).endsWith(promise));
+  // Text that already promises both is left alone.
+  const full = 'We will verify the payment and then open your course access.';
+  assert.equal(gate.withVerifyPromise(full, { tenant }), full);
+  // Applying it twice never doubles the line.
+  const once = gate.withVerifyPromise('Thanks!', { tenant });
+  assert.equal(gate.withVerifyPromise(once, { tenant }), once);
+  // Empty text still produces the promise; a tenant can reword it.
+  assert.equal(gate.withVerifyPromise('', { tenant }), promise);
+  assert.equal(gate.withVerifyPromise('Thanks!', { tenant: { settings: { paymentVerifyPromiseMessage: 'Custom line.' } } }), 'Thanks!\n\nCustom line.');
+});
+
+test('the full ack for a Mastery lead: thanks, verify-then-access promise, then the enrol form link', () => {
+  const ack = gate.withEnrolForm(gate.withVerifyPromise('Thank you!', { tenant }), { tenant, lead });
+  const iPromise = ack.indexOf(gate.DEFAULTS.verifyPromise);
+  const iForm = ack.indexOf(gate.ENROL_FORM_URL);
+  assert.ok(iPromise > 0 && iForm > iPromise);
+});

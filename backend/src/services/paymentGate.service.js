@@ -57,6 +57,22 @@ const withEnrolForm = (text, { tenant, lead } = {}) => {
   return base ? `${base}\n\n${line}` : line;
 };
 
+// The one promise every payment acknowledgement must make: a person will
+// verify the payment, and course access follows. The first part of the ack
+// is the tenant's own configured text, which may or may not say so — when it
+// does not mention BOTH verification and access, this line is added.
+// Tenant override: settings.paymentVerifyPromiseMessage.
+const VERIFY_RE = /verif/i;
+const ACCESS_RE = /access/i;
+
+/** Append the verify-then-access promise unless the text already makes it. Pure. */
+const withVerifyPromise = (text, { tenant } = {}) => {
+  const base = String(text || '').trim();
+  if (VERIFY_RE.test(base) && ACCESS_RE.test(base)) return base;
+  const line = cfg(tenant, 'paymentVerifyPromiseMessage', DEFAULTS.verifyPromise);
+  return base ? `${base}\n\n${line}` : line;
+};
+
 const cfg = (tenant, key, fallback) => {
   const v = tenant?.settings?.[key];
   return typeof v === 'string' && v.trim() ? v.trim() : fallback;
@@ -64,6 +80,9 @@ const cfg = (tenant, key, fallback) => {
 
 // ── Message copy (per-tenant override via tenant.settings.<key>) ─────────
 const DEFAULTS = {
+  // Appended to a payment ack that does not already promise verification and access.
+  verifyPromise:
+    '🔎 We will verify your payment and then give you access to the course.',
   // Appended to every payment ack / hold for a Mastery lead.
   enrolFormLine:
     '📝 Next step — fill the enrolment form now so your account is created as soon as the payment is verified: {formUrl}',
@@ -205,6 +224,6 @@ const askEmailAfterWin = async ({ tenantId, leadId }) => {
 };
 
 module.exports = {
-  extractEmail, emailRequestForAck, withEnrolForm, ENROL_FORM_URL, handleInboundWhileGated, sendLoginWelcome, askEmailAfterWin,
+  extractEmail, emailRequestForAck, withEnrolForm, withVerifyPromise, ENROL_FORM_URL, handleInboundWhileGated, sendLoginWelcome, askEmailAfterWin,
   DEFAULTS, HOLD_WINDOW_SEC,
 };

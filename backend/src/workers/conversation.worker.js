@@ -621,10 +621,11 @@ const handleInboundMessage = async (job) => {
         },
       });
 
-      const ackMessage = paymentGate.withEnrolForm(
+      const ackMessage = paymentGate.withEnrolForm(paymentGate.withVerifyPromise(
         tenant.aiConfig?.paymentProofMessage?.trim()
         || "Thank you for the screenshot! I'm having a little trouble verifying it automatically, but our team will check it and confirm your seat shortly. 🙏",
-        { tenant, lead });
+        { tenant }),
+      { tenant, lead });
 
       await sendAndSaveReply({
         tenant, conversation, tenantId,
@@ -712,10 +713,14 @@ const handleInboundMessage = async (job) => {
     // configured "payment received" celebration.
     // The enrolment form goes out with the ack, every time — a student who
     // has just paid must never have to ask "form kahan hai?".
-    const ackMessage = paymentGate.withEnrolForm(suspicious
+    // Every ack also says, in words, that the payment will be verified and
+    // course access follows (withVerifyPromise adds it when the configured
+    // text does not).
+    const ackMessage = paymentGate.withEnrolForm(paymentGate.withVerifyPromise(suspicious
       ? 'Thank you for the screenshot! Our team will verify the payment and confirm your seat shortly. 🙏'
       : (tenant.aiConfig?.paymentProofMessage?.trim()
         || 'Thank you! We have received your payment confirmation. Our team will verify it and confirm your seat shortly. 🙏'),
+    { tenant }),
     { tenant, lead })
       // Mastery needs an email to create the account — ask now, while the
       // student is waiting anyway, instead of discovering it after the win.
