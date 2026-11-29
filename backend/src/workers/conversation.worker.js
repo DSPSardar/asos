@@ -624,7 +624,7 @@ const handleInboundMessage = async (job) => {
       const ackMessage = paymentGate.withEnrolForm(paymentGate.withVerifyPromise(
         tenant.aiConfig?.paymentProofMessage?.trim()
         || "Thank you for the screenshot! I'm having a little trouble verifying it automatically, but our team will check it and confirm your seat shortly. 🙏",
-        { tenant }),
+        { tenant, lead }),
       { tenant, lead });
 
       await sendAndSaveReply({
@@ -720,7 +720,7 @@ const handleInboundMessage = async (job) => {
       ? 'Thank you for the screenshot! Our team will verify the payment and confirm your seat shortly. 🙏'
       : (tenant.aiConfig?.paymentProofMessage?.trim()
         || 'Thank you! We have received your payment confirmation. Our team will verify it and confirm your seat shortly. 🙏'),
-    { tenant }),
+    { tenant, lead }),
     { tenant, lead })
       // Mastery needs an email to create the account — ask now, while the
       // student is waiting anyway, instead of discovering it after the win.

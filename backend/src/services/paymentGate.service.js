@@ -57,19 +57,40 @@ const withEnrolForm = (text, { tenant, lead } = {}) => {
   return base ? `${base}\n\n${line}` : line;
 };
 
-// The one promise every payment acknowledgement must make: a person will
-// verify the payment, and course access follows. The first part of the ack
-// is the tenant's own configured text, which may or may not say so — when it
-// does not mention BOTH verification and access, this line is added.
-// Tenant override: settings.paymentVerifyPromiseMessage.
-const VERIFY_RE = /verif/i;
-const ACCESS_RE = /access/i;
+// The one promise every payment acknowledgement must make to a student: a
+// person will verify the payment, and course access follows. The first part
+// of the ack is the tenant's own configured text, which may or may not say
+// so — when it does not mention BOTH verification and access, this is added.
+//
+// Written in the student's own language (lead.language, utils/language.js):
+// English, Urdu script, or Roman Urdu — which is also the default, as it is
+// what most of these conversations are held in. Mastery leads only: "course"
+// and "login" mean nothing to another business's customers.
+// Tenant override (one text for every language): settings.paymentVerifyPromiseMessage.
+const VERIFY_RE = /verif|تصدیق/i;
+const ACCESS_RE = /access|رسائی/i;
+
+const VERIFY_PROMISE = {
+  en:
+    "🔎 What happens next: our team will verify your payment, usually within a few hours during working hours. As soon as it's verified you'll get access to the course, and your login details will be sent right here on WhatsApp.",
+  roman_ur:
+    '🔎 Ab aage kya hoga: hamari team aap ki payment verify karegi, aam taur par working hours mein chand ghanton ke andar. Verify hote hi aap ko course ka access mil jayega, aur login details isi WhatsApp par bhej di jayengi.',
+  ur:
+    '🔎 اب آگے کیا ہوگا: ہماری ٹیم آپ کی ادائیگی کی تصدیق کرے گی، عام طور پر اوقاتِ کار میں چند گھنٹوں کے اندر۔ تصدیق ہوتے ہی آپ کو کورس تک رسائی مل جائے گی، اور لاگ اِن کی تفصیلات اسی واٹس ایپ پر بھیج دی جائیں گی۔',
+};
+
+const verifyPromiseFor = (language) => {
+  if (language === 'en' || language === 'ar' || language === 'hi') return VERIFY_PROMISE.en;
+  if (language === 'ur') return VERIFY_PROMISE.ur;
+  return VERIFY_PROMISE.roman_ur; // roman_ur, mixed, unknown
+};
 
 /** Append the verify-then-access promise unless the text already makes it. Pure. */
-const withVerifyPromise = (text, { tenant } = {}) => {
+const withVerifyPromise = (text, { tenant, lead } = {}) => {
   const base = String(text || '').trim();
+  if (!isMastery(lead)) return base;
   if (VERIFY_RE.test(base) && ACCESS_RE.test(base)) return base;
-  const line = cfg(tenant, 'paymentVerifyPromiseMessage', DEFAULTS.verifyPromise);
+  const line = cfg(tenant, 'paymentVerifyPromiseMessage', verifyPromiseFor(lead?.language));
   return base ? `${base}\n\n${line}` : line;
 };
 
@@ -80,9 +101,6 @@ const cfg = (tenant, key, fallback) => {
 
 // ── Message copy (per-tenant override via tenant.settings.<key>) ─────────
 const DEFAULTS = {
-  // Appended to a payment ack that does not already promise verification and access.
-  verifyPromise:
-    '🔎 We will verify your payment and then give you access to the course.',
   // Appended to every payment ack / hold for a Mastery lead.
   enrolFormLine:
     '📝 Next step — fill the enrolment form now so your account is created as soon as the payment is verified: {formUrl}',
@@ -224,6 +242,6 @@ const askEmailAfterWin = async ({ tenantId, leadId }) => {
 };
 
 module.exports = {
-  extractEmail, emailRequestForAck, withEnrolForm, withVerifyPromise, ENROL_FORM_URL, handleInboundWhileGated, sendLoginWelcome, askEmailAfterWin,
+  extractEmail, emailRequestForAck, withEnrolForm, withVerifyPromise, VERIFY_PROMISE, ENROL_FORM_URL, handleInboundWhileGated, sendLoginWelcome, askEmailAfterWin,
   DEFAULTS, HOLD_WINDOW_SEC,
 };
