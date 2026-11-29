@@ -26,6 +26,7 @@ const formSubmitted = require('../services/agent-guards/form-submitted');
 const neverSilent = require('../services/agent-guards/never-silent');
 const escalation = require('../services/agent-guards/escalation');
 const paymentGate = require('../services/paymentGate.service');
+const paymentAutoVerify = require('../services/paymentAutoVerify.service');
 const { detectLanguage } = require('../utils/language');
 const billingService = require('../modules/billing/billing.service');
 const usageCycle = require('../services/usageCycle.service');
@@ -707,6 +708,85 @@ const handleInboundMessage = async (job) => {
             : 'Payment proof received — awaiting human verification',
       },
     });
+
+    // ── Auto-verification ────────────────────────────────────────────
+    // When every check in paymentAutoVerify.service passes, confirm the
+    // payment through the SAME function the human "Confirm payment" button
+    // uses (fee recorded, lead won, course account created, Purchase event)
+    // and tell the student. Anything short of that — one failed check, or
+    // the confirmation itself throwing — leaves the conversation in the
+    // human verification queue it was just placed in, exactly as before.
+    if (!suspicious) {
+      const referenceUsed = await paymentAutoVerify.referenceAlreadyUsed({ tenantId, reference: imageClassification?.reference });
+      const decision = paymentAutoVerify.decide({
+        enabled: paymentAutoVerify.isEnabled(tenant),
+        messageType,
+        classification: imageClassification,
+        requiredFee: ENROLMENT_FEE_PKR,
+        expectedFee,
+        duplicate: Boolean(duplicateOf),
+        referenceUsed,
+        paymentDetails: tenant.aiConfig?.paymentDetails,
+      });
+      logger.info({ conversationId: conversation.id, verified: decision.verified, reasons: decision.reasons },
+        '🧾 Payment auto-verification decision');
+
+      let autoConfirmed = false;
+      if (decision.verified) {
+        try {
+          // Lazy require: conversations.service pulls in the queue module.
+          const conversationsService = require('../modules/conversations/conversations.service');
+          await conversationsService.confirmPayment(tenantId, conversation.id, null,
+            { fee: ENROLMENT_FEE_PKR, currency: 'PKR', auto: true });
+          autoConfirmed = true;
+        } catch (err) {
+          logger.error({ err, conversationId: conversation.id }, 'Payment auto-verification passed but confirmation failed — left for human verification');
+        }
+      }
+
+      if (autoConfirmed) {
+        const extracted = {
+          amount: imageClassification.amount, currency: imageClassification.currency,
+          date: imageClassification.date, reference: imageClassification.reference,
+        };
+        await sendAndSaveReply({
+          tenant, conversation, tenantId,
+          phone: normalizedPhone,
+          content: paymentGate.withEnrolForm(
+            typeof tenant.settings?.paymentAutoVerifiedMessage === 'string' && tenant.settings.paymentAutoVerifiedMessage.trim()
+              ? tenant.settings.paymentAutoVerifiedMessage.trim()
+              : '✅ Thank you! Your payment has been received and verified. Your seat is confirmed. 🎉',
+            { tenant, lead }) + paymentGate.emailRequestForAck({ tenant, lead, contact }),
+          tokensUsed: 0,
+          rawResponse: null,
+        });
+
+        await prisma.activity.create({
+          data: {
+            tenantId,
+            leadId: lead.id,
+            type: 'AI_ACTION',
+            content: '🤖 Payment screenshot auto-verified — seat confirmed without a human check',
+            metadata: {
+              flag: 'payment_auto_verified', messageType, waMessageId,
+              sha256: savedMedia?.sha256 || null, extracted, expectedFee,
+            },
+          },
+        });
+
+        // For the record, not for action: the owner can audit every
+        // auto-verified payment against the bank statement.
+        notificationService.notifyAdmin(tenant, 'needsHuman', {
+          contactName: contact.name,
+          phone: normalizedPhone,
+          reason: `✅ Payment auto-verified from screenshot (amount ${extracted.amount}, ref ${extracted.reference}) — seat confirmed. Check it against your bank statement.`,
+          conversationUrl: `${env.APP_URL}/conversations?id=${conversation.id}`,
+        });
+
+        logger.info({ leadId: lead.id, conversationId: conversation.id }, '🤖 Payment auto-verified — enrollment confirmed');
+        return;
+      }
+    }
 
     // A suspicious proof gets the neutral "we'll verify" wording, never the
     // configured "payment received" celebration.

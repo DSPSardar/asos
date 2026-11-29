@@ -59,7 +59,7 @@ const MODELS = {
   paymentProofVision: {
     provider: 'openai', kind: 'chat',
     id: openaiChat,
-    params: { maxOutputTokens: 120 },
+    params: { maxOutputTokens: 240 },
   },
   // Sentiment/signal backfill (services/insightsBackfill.service.js)
   insightsClassifier: {

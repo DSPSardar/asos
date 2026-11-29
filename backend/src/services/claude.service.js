@@ -1108,10 +1108,10 @@ const classifyPaymentProofImage = async (buffer, mimeType) => {
         {
           role: 'system',
           content: 'You classify a single WhatsApp image. Reply with strict JSON only: ' +
-            '{"isPaymentProof": boolean, "reason": string, "amount": number|null, "currency": string|null, "date": string|null, "reference": string|null}. ' +
+            '{"isPaymentProof": boolean, "reason": string, "amount": number|null, "currency": string|null, "date": string|null, "reference": string|null, "recipientAccount": string|null, "recipientName": string|null}. ' +
             'isPaymentProof is true ONLY if the image is a bank transfer receipt, payment app confirmation screen, or transaction screenshot showing an amount and a date/reference number. ' +
             'It is false for anything else — policy text, chat screenshots, ID cards/documents, unrelated photos — even if money-related words appear in it. ' +
-            'When isPaymentProof is true, also extract what the receipt shows: amount as a plain number (no separators), currency as the ISO/displayed code (e.g. "PKR"), date as shown (ISO if possible), reference as the transaction/reference id string. ' +
+            'When isPaymentProof is true, also extract what the receipt shows: amount as a plain number (no separators), currency as the ISO/displayed code (e.g. "PKR"), date as shown (ISO if possible), reference as the transaction/reference id string, recipientAccount as the account/IBAN/wallet number the money was sent TO exactly as displayed (keep any masking such as ****1234), and recipientName as the name of the person or business the money was sent TO. ' +
             'Use null for any field not clearly readable — NEVER guess.',
         },
         {
@@ -1130,16 +1130,20 @@ const classifyPaymentProofImage = async (buffer, mimeType) => {
     return {
       isPaymentProof: parsed.isPaymentProof === true,
       reason: parsed.reason || null,
-      // Extracted receipt fields — read by the human reviewer (surfaced in
-      // the Activity + admin notification), never used to auto-approve.
+      // Extracted receipt fields — shown to the human reviewer, and checked
+      // by paymentAutoVerify.service before a payment is confirmed without one.
       amount: Number.isFinite(amount) && amount > 0 ? amount : null,
       currency: parsed.currency ? String(parsed.currency).slice(0, 10) : null,
       date: parsed.date ? String(parsed.date).slice(0, 40) : null,
       reference: parsed.reference ? String(parsed.reference).slice(0, 100) : null,
+      // Who the money went to, as printed on the receipt. Compared locally
+      // against the tenant's own payment details (paymentAutoVerify.service).
+      recipientAccount: parsed.recipientAccount ? String(parsed.recipientAccount).slice(0, 60) : null,
+      recipientName: parsed.recipientName ? String(parsed.recipientName).slice(0, 100) : null,
     };
   } catch (err) {
     logger.warn({ err: err.message }, 'Payment-proof image classification failed — treating as not-proof (fail closed)');
-    return { isPaymentProof: false, reason: 'classification_failed', amount: null, currency: null, date: null, reference: null };
+    return { isPaymentProof: false, reason: 'classification_failed', amount: null, currency: null, date: null, reference: null, recipientAccount: null, recipientName: null };
   }
 };
 

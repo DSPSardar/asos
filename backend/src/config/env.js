@@ -33,6 +33,9 @@ const envSchema = z.object({
   WHATSAPP_APP_SECRET:     z.string().optional().default('mock-secret'),
   WHATSAPP_VERIFY_TOKEN:   z.string().optional().default('mock-verify-token'),
   WHATSAPP_MOCK:           z.enum(['true','false']).optional().default('false'),
+  // Master switch for confirming a payment from the screenshot alone (see
+  // services/paymentAutoVerify.service.js). 'false' sends every receipt to a person.
+  PAYMENT_AUTO_VERIFY:     z.enum(['true','false']).optional().default('true'),
 
   // OpenAI powers the customer-facing WhatsApp sales agent.
   OPENAI_API_KEY:          z.string().startsWith('sk-'),

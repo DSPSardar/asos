@@ -288,7 +288,9 @@ const closeConversation = async (tenantId, conversationId, _userId) => {
 //
 // Idempotency key is the lead's own stage — deriveStage() is monotonic and
 // CLOSED_WON is terminal, so a double-click cannot double-count.
-const confirmPayment = async (tenantId, conversationId, userId, { fee, currency } = {}) => {
+// auto: true when the payment was confirmed from the screenshot alone by
+// paymentAutoVerify.service (no person involved); recorded on the Activity.
+const confirmPayment = async (tenantId, conversationId, userId, { fee, currency, auto = false } = {}) => {
   const conv = await prisma.conversation.findFirst({
     where: { id: conversationId, tenantId },
     include: { lead: true, contact: true, tenant: true },
@@ -333,7 +335,8 @@ const confirmPayment = async (tenantId, conversationId, userId, { fee, currency 
   const updated = await prisma.$transaction(async (tx) => {
     const updatedConv = await tx.conversation.update({
       where: { id: conversationId },
-      data: { status: 'CLOSED', aiEnabled: false, handoffReason: 'Payment verified — enrollment confirmed' },
+      data: { status: 'CLOSED', aiEnabled: false,
+              handoffReason: auto ? 'Payment auto-verified from screenshot — enrollment confirmed' : 'Payment verified — enrollment confirmed' },
     });
     await tx.lead.update({
       where: { id: conv.leadId },
@@ -352,8 +355,10 @@ const confirmPayment = async (tenantId, conversationId, userId, { fee, currency 
         leadId: conv.leadId,
         userId,
         type: 'STAGE_CHANGE',
-        content: '💳 Payment verified — enrollment confirmed',
-        metadata: { action: 'payment_confirmed', from: conv.lead?.stage || null, to: 'CLOSED_WON' },
+        content: auto
+          ? '🤖 Payment auto-verified from screenshot — enrollment confirmed (no human check)'
+          : '💳 Payment verified — enrollment confirmed',
+        metadata: { action: 'payment_confirmed', auto: Boolean(auto), from: conv.lead?.stage || null, to: 'CLOSED_WON' },
       },
     });
     return updatedConv;
