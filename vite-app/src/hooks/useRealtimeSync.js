@@ -35,6 +35,13 @@ let heartbeatTimer = null;
 let attempt = 0;
 let closedByUs = false;
 let refreshing = null;
+// Set when the server rejects a socket for auth reasons, cleared when a
+// socket actually opens. If the very next socket, opened with a freshly
+// refreshed token, is rejected too, the token is not the problem (an
+// operator account has no tenant, so the server refuses it every time) and
+// refreshing again would loop: refresh -> new token -> reopen -> reject,
+// about once a second, for as long as the tab is open.
+let authRejected = false;
 
 // The server closes with these when the token is missing, expired or not
 // tenant-scoped (see websocket.middleware.js).
@@ -152,6 +159,7 @@ function openSocket(token) {
 
   ws.onopen = () => {
     attempt = 0; // reset backoff only once a connection actually succeeded
+    authRejected = false;
     startHeartbeat();
     setStatus(true);
   };
@@ -166,6 +174,11 @@ function openSocket(token) {
       // Don't reconnect with a token the server just rejected. A successful
       // refresh updates the store, and the effect reopens the socket for us.
       closedByUs = true;
+      if (authRejected) {
+        console.warn('Real-time: not available for this account, socket stopped');
+        return;
+      }
+      authRejected = true;
       refreshAccessToken().then((ok) => {
         if (!ok) {
           // Refresh is gone too — stay down and let the next REST 401 send the
@@ -211,6 +224,7 @@ export const useRealtimeSync = () => {
     // A demo session's token is deliberately not a JWT, so the server would
     // reject it and the client would reconnect in a loop behind the demo.
     if (!token || token === DEMO_ACCESS_TOKEN) {
+      authRejected = false; // signed out: the next sign-in starts clean
       closeSocket();
       return undefined;
     }

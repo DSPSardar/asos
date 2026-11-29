@@ -12,7 +12,7 @@ const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL || 'info@digitalservice
 const TABS = [
   { id:'whatsapp',      label:'WhatsApp',         icon:IconWhatsApp,    desc:'Connect your WhatsApp Business number and test the connection.' },
   { id:'metaads',       label:'Meta Ads',         icon:IconMeta,        desc:'Connect Meta Marketing API to manage campaigns and pull live performance data.' },
-  { id:'ai',            label:'AI Configuration', icon:IconSparkles,    desc:'System prompt, model selection, and AI→human handoff rules.' },
+  { id:'ai',            label:'AI Configuration', icon:IconSparkles,    desc:'System prompt, tone, and AI→human handoff rules.' },
   { id:'team',          label:'Team',             icon:IconTeam,        desc:'Invite teammates and manage roles.' },
   { id:'notifications', label:'Notifications',    icon:IconBell,        desc:'Email and WhatsApp alerts on lead activity.' },
   { id:'integrations',  label:'Integrations',     icon:IconPlug,        desc:'Connect AI assistants and external tools (ChatGPT, Claude, Sheets).' },
@@ -738,7 +738,6 @@ function AITab({ showToast }) {
   const [loading, setLoading] = useState(true);
   const [saving,  setSaving]  = useState(false);
 
-  const [model,    setModel]    = useState('claude-sonnet-4-6');
   const [prompt,   setPrompt]   = useState(DEFAULT_AI_PROMPT);
   const [tone,     setTone]     = useState('Professional');
   const [language, setLanguage] = useState('Urdu+English');
@@ -766,7 +765,6 @@ function AITab({ showToast }) {
       const usage = usageRes?.data ?? usageRes;
 
       if (cfg) {
-        if (cfg.model)          setModel(cfg.model);
         if (cfg.systemPrompt)   setPrompt(cfg.systemPrompt);
         if (cfg.paymentDetails) setPayment(cfg.paymentDetails);
         if (cfg.paymentProofMessage) setProofMsg(cfg.paymentProofMessage);
@@ -782,7 +780,7 @@ function AITab({ showToast }) {
       }
 
       if (usage) {
-        // Rough USD estimate: $0.000003 per token (haiku blended rate)
+        // Rough USD estimate: $0.000003 per token (blended rate)
         const tokensUsed = usage.aiTokensUsed || 0;
         const est = (tokensUsed * 0.000003).toFixed(2);
         setUsageUsd(est);
@@ -795,7 +793,9 @@ function AITab({ showToast }) {
     setSaving(true);
     try {
       await aiConfigAPI.update({
-        model,
+        // No `model`: the AI models are chosen by ASOS on the server, not per
+        // account. This form used to offer (and save) model names the
+        // pipeline never used.
         systemPrompt:  prompt,
         paymentDetails: payment,
         paymentProofMessage: proofMsg,
@@ -847,13 +847,6 @@ function AITab({ showToast }) {
         footer={<PrimaryButton onClick={handleSave}>{saving ? 'Saving…' : 'Save Changes'}</PrimaryButton>}
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <Field label="Closer Model">
-            <select value={model} onChange={(e) => setModel(e.target.value)} className="input-dark w-full cursor-pointer rounded-lg px-3 py-2 text-sm">
-              <option value="claude-opus-4-6">Claude Opus 4.6 — most capable, slowest</option>
-              <option value="claude-sonnet-4-6">Claude Sonnet 4.6 — balanced (default)</option>
-              <option value="claude-haiku-4-5-20251001">Claude Haiku 4.5 — fast, cheap</option>
-            </select>
-          </Field>
           <Field label="Tone">
             <select value={tone} onChange={(e) => setTone(e.target.value)} className="input-dark w-full cursor-pointer rounded-lg px-3 py-2 text-sm">
               <option>Professional</option>

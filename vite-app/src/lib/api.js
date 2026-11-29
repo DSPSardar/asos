@@ -119,6 +119,25 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// One refresh at a time. A page fires several requests at once; when the
+// access token has expired they all come back 401 together, and each used to
+// start its own /auth/refresh. Now they share one call and all retry with
+// the token it returns.
+let refreshInFlight = null;
+const refreshAccessTokenOnce = (refreshToken) => {
+  if (!refreshInFlight) {
+    refreshInFlight = axios.post(`${BASE_URL}/auth/refresh`, { refreshToken })
+      .then((res) => {
+        const { accessToken } = res.data.data;
+        const { user, tenant } = useAuthStore.getState();
+        useAuthStore.getState().setAuth({ accessToken, refreshToken, user, tenant });
+        return accessToken;
+      })
+      .finally(() => { refreshInFlight = null; });
+  }
+  return refreshInFlight;
+};
+
 // ── Response interceptor — auto refresh + error handling ─────
 api.interceptors.response.use(
   (res) => res.data,
@@ -132,9 +151,7 @@ api.interceptors.response.use(
 
       if (refreshToken) {
         try {
-          const res = await axios.post(`${BASE_URL}/auth/refresh`, { refreshToken });
-          const { accessToken } = res.data.data;
-          useAuthStore.getState().setAuth({ accessToken, refreshToken, user: useAuthStore.getState().user, tenant: useAuthStore.getState().tenant });
+          const accessToken = await refreshAccessTokenOnce(refreshToken);
           original.headers.Authorization = `Bearer ${accessToken}`;
           return api(original);
         } catch {
