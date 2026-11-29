@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '@pages/Layout';
 import { settingsAPI, aiConfigAPI, knowledgeGapsAPI, authAPI, resolveWhatsAppWebhookUrl } from '@lib/api';
 import { useAuthStore } from '@stores/auth.store';
+import { planByKey, planFeatureLines } from '@lib/plans';
 
 const SUPPORT_EMAIL = import.meta.env.VITE_SUPPORT_EMAIL || 'info@digitalservicesprogram.com';
 
@@ -1883,18 +1884,25 @@ function IntegrationsTab() {
 // ─────────────────────────────────────────────────────────────
 function BillingTab() {
   const navigate = useNavigate();
+  // The plan the account is really on (from the signed-in session). Usage and
+  // paid-through date live on the Billing page, which reads them from the API.
+  const tenantPlan = useAuthStore((s) => s.tenant?.plan);
+  const plan = planByKey(tenantPlan);
+  const name = plan?.name || tenantPlan || 'Your';
   return (
     <Section
       title="Billing & Plan"
-      description="Subscription, invoices, and usage live on the dedicated billing page."
+      description="Your plan, this month’s usage and how to upgrade are on the billing page."
     >
       <div className="flex items-center gap-4 rounded-lg border border-slate-800/60 bg-surface/30 p-4">
         <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gradient-to-br from-accent to-accent2 text-sm font-bold text-white glow-accent">
-          P
+          {name.charAt(0)}
         </div>
         <div className="flex-1">
-          <div className="text-sm font-semibold text-slate-100">Pro Plan · $149 / month</div>
-          <div className="text-xs text-slate-500">Renews 1 May 2026 · 5 WhatsApp numbers · 10 team seats</div>
+          <div className="text-sm font-semibold text-slate-100">{name} plan</div>
+          <div className="text-xs text-slate-500">
+            {plan ? planFeatureLines(plan).slice(0, 3).join(' · ') : 'See the billing page for your limits.'}
+          </div>
         </div>
       </div>
       <PrimaryButton onClick={() => navigate('/billing')}>

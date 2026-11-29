@@ -1,158 +1,64 @@
-// src/components/landing/Pricing.jsx — four-tier pricing with a billing toggle.
+// src/components/landing/Pricing.jsx — the plans.
 //
-// Prices mirror src/pages/Billing.jsx (PLANS, line 9), which is the
-// in-app source of truth. If you change a number here, change it there
-// too — a landing page that contradicts the billing screen loses trust
-// at exactly the wrong moment.
-import React, { useState } from 'react';
+// Shows the three plans an account can actually be on, with the limits the
+// backend enforces (src/lib/plans.js). No prices: paid plans are arranged
+// with the team and paid by bank transfer. Do not add a number, a "most
+// popular" badge or a discount here unless it is real (see CLAUDE.md).
+import React from 'react';
 import CtaButton from './CtaButton';
 import Eyebrow from './Eyebrow';
-import { SIGNUP_HREF } from './links';
+import { SALES_EMAIL, SIGNUP_HREF } from './links';
+import { PLANS, planFeatureLines } from '@lib/plans';
 
-const PLANS = [
-  {
-    name: 'Starter',
-    monthly: 29,
-    yearlyPerMonth: 23,
-    yearlyTotal: 276,
-    blurb: 'For solo founders starting with WhatsApp sales automation.',
-    features: ['500 contacts', '2,000 AI messages/mo', '1 WhatsApp number', 'Basic analytics', 'Email support'],
-    featured: false,
-  },
-  {
-    name: 'Growth',
-    monthly: 79,
-    yearlyPerMonth: 63,
-    yearlyTotal: 756,
-    blurb: 'For small teams running active Meta Ad campaigns.',
-    features: ['2,500 contacts', '10,000 AI messages/mo', '2 WhatsApp numbers', 'Full analytics', 'Chat support'],
-    featured: false,
-  },
-  {
-    name: 'Pro',
-    monthly: 149,
-    yearlyPerMonth: 119,
-    yearlyTotal: 1428,
-    blurb: 'For sales teams scaling WhatsApp and Meta into a revenue engine.',
-    features: ['10,000 contacts', '50,000 AI messages/mo', '5 WhatsApp numbers', 'Meta CAPI attribution', 'Priority support'],
-    featured: true,
-  },
-  {
-    name: 'Agency',
-    monthly: 349,
-    yearlyPerMonth: 279,
-    yearlyTotal: 3348,
-    blurb: 'For agencies reselling AI sales automation under their own brand.',
-    features: ['Unlimited contacts', '250,000 AI messages/mo', '25 WhatsApp numbers', 'White-label workspaces', 'Dedicated support'],
-    featured: false,
-  },
-];
+const contactHref = (plan) =>
+  `mailto:${SALES_EMAIL}?subject=${encodeURIComponent(`ASOS ${plan.name} plan pricing`)}`;
 
 export default function Pricing() {
-  const [cycle, setCycle] = useState('monthly');
-  const yearly = cycle === 'yearly';
-
   return (
     <section id="pricing" aria-labelledby="pricing-heading" className="border-y border-white/[0.12] bg-dsp-ink">
       <div className="lp-section">
-        <div className="text-center mb-10">
-          <Eyebrow className="mb-4">Pricing</Eyebrow>
+        <div className="mb-12 text-center">
+          <Eyebrow className="mb-4">Plans</Eyebrow>
           <h2 id="pricing-heading" className="lp-h2 mb-4">
-            Plans that pay for <span className="lp-serif lp-accent-text">themselves</span>
+            Start free. <span className="lp-serif lp-accent-text">Grow when you need to.</span>
           </h2>
-          <p className="text-dsp-soft">
-            Every plan starts with a 14-day free trial. No credit card required.
+          <p className="mx-auto max-w-2xl text-dsp-soft">
+            Every plan includes the Agent Builder, the sandbox, test sheets and the pipeline. Plans differ only in how
+            much you can use.
           </p>
         </div>
 
-        {/* Billing cycle toggle */}
-        <div
-          className="flex justify-center mb-12"
-          role="group"
-          aria-label="Billing cycle"
-        >
-          <div className="inline-flex p-1 rounded-xl border border-white/[0.12]" style={{ background: 'rgba(22,27,36,0.6)' }}>
-            {[
-              ['monthly', 'Monthly'],
-              ['yearly', 'Yearly'],
-            ].map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={cycle === value}
-                onClick={() => setCycle(value)}
-                className={`px-5 py-2 rounded-lg text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsp-tint ${
-                  cycle === value ? 'text-white' : 'text-dsp-muted hover:text-dsp-soft'
-                }`}
-                style={cycle === value ? { background: 'rgba(229,164,136,0.16)' } : undefined}
-              >
-                {label}
-                {/* Explicit space: JSX drops whitespace between two expression
-                    children, so without it the accessible name of this button
-                    reads "Yearlysave 20%". */}
-                {value === 'yearly' && (
-                  <>
-                    {' '}
-                    <span className="ml-2 text-[10px] font-mono text-dsp-live">save 20%</span>
-                  </>
-                )}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
+        <div className="mx-auto grid max-w-5xl grid-cols-1 items-stretch gap-4 md:grid-cols-3">
           {PLANS.map((plan) => (
-            <article
-              key={plan.name}
-              className={`lp-card rounded-2xl p-6 flex flex-col ${
-                plan.featured ? 'border-white/[0.12] lg:-mt-3 lg:pb-9' : ''
-              }`}
-              style={plan.featured ? { borderColor: 'rgba(229,164,136,0.4)' } : undefined}
-            >
-              {plan.featured && (
-                <span className="self-start mb-3 px-2.5 py-1 rounded-full text-[10px] font-mono font-bold uppercase tracking-wider text-white bg-dsp-accent">
-                  Recommended
-                </span>
-              )}
+            <article key={plan.key} className="lp-card flex flex-col rounded-2xl p-6">
+              <h3 className="text-lg font-bold text-white">{plan.name}</h3>
+              <p className="mt-3 font-serif text-4xl text-white">{plan.paid ? 'Contact us' : 'Free'}</p>
+              <p className="mt-1 h-5 text-sm text-dsp-muted">{plan.paid ? 'Paid by bank transfer, in PKR' : 'No credit card'}</p>
+              <p className="mt-4 text-sm leading-relaxed text-dsp-soft">{plan.blurb}</p>
 
-              <h3 className="text-lg font-semibold text-white">{plan.name}</h3>
-
-              <div className="mt-4 flex items-baseline gap-1">
-                <span className="text-4xl font-bold font-mono text-white">
-                  ${yearly ? plan.yearlyPerMonth : plan.monthly}
-                </span>
-                <span className="text-sm text-dsp-muted">/month</span>
-              </div>
-              <p className="mt-1 text-xs text-dsp-muted font-mono h-4">
-                {yearly ? `billed annually — $${plan.yearlyTotal.toLocaleString()}/yr` : ''}
-              </p>
-
-              <p className="mt-4 text-sm text-dsp-muted leading-relaxed">{plan.blurb}</p>
-
-              <ul className="mt-5 space-y-2.5 flex-1">
-                {plan.features.map((feature) => (
-                  <li key={feature} className="flex items-start gap-2 text-sm text-dsp-soft">
-                    <span aria-hidden="true" className="text-dsp-tint mt-0.5">✓</span>
-                    {feature}
+              <ul className="mt-5 flex-1 space-y-2.5">
+                {planFeatureLines(plan).map((line) => (
+                  <li key={line} className="flex items-start gap-2 text-sm text-dsp-soft">
+                    <span aria-hidden="true" className="mt-0.5 text-dsp-live">✓</span>
+                    {line}
                   </li>
                 ))}
               </ul>
 
-              <CtaButton
-                href={SIGNUP_HREF}
-                variant={plan.featured ? 'primary' : 'secondary'}
-                track={`pricing_${plan.name.toLowerCase()}`}
-                className="mt-7 block w-full"
-              >
-                Start free trial
-              </CtaButton>
+              {plan.paid ? (
+                <CtaButton href={contactHref(plan)} variant="secondary" track={`pricing_${plan.key.toLowerCase()}`} className="mt-7 w-full">
+                  Ask for {plan.name} pricing
+                </CtaButton>
+              ) : (
+                <CtaButton href={SIGNUP_HREF} track="pricing_free" className="mt-7 w-full">Build my agent</CtaButton>
+              )}
             </article>
           ))}
         </div>
 
-        <p className="mt-8 text-center text-sm text-dsp-muted">
-          All plans include the full dual-agent engine. Upgrade, downgrade or cancel at any time.
+        <p className="mx-auto mt-8 max-w-2xl text-center text-sm text-dsp-muted">
+          AI tokens measure how much the agent reads and writes. When a plan’s monthly tokens run out, conversations
+          are handed to your team instead of being answered automatically, until the next month or an upgrade.
         </p>
       </div>
     </section>

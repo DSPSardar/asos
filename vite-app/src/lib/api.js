@@ -60,6 +60,17 @@ const previewDataFor = (url = '') => {
   // Without this the Billing page crashed in the demo: the bank-transfer
   // panel maps over the list and got a non-array back.
   if (path === '/billing/manual-payments') return [];
+  // Sample figures for the demo workspace only (labelled as a demo in the UI).
+  if (path === '/billing/subscription') {
+    return {
+      plan: 'PRO', status: 'ACTIVE', currentPeriodEnd: null, cancelAtPeriodEnd: false,
+      limits: {
+        contacts: { used: 1280, limit: 5000 },
+        messages: { used: 32400, limit: 50000 },
+        aiTokens: { used: 2180000, limit: 5000000 },
+      },
+    };
+  }
   if (path === '/settings') return { name: 'ASOS Demo Workspace', mockMode: true };
   if (path === '/ai/knowledge-gaps') return { gaps: [] };
 

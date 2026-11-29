@@ -41,8 +41,8 @@ const FAQS = [
     a: 'No. It answers first, around the clock, and hands over to a person when a customer is ready to go ahead or asks for something outside its brief. Your team spends its time on conversations that need a person.',
   },
   {
-    q: 'What happens after the 14-day trial?',
-    a: 'You pick a plan and carry on, or you do nothing and the workspace pauses. No card is required to start, so nothing is charged automatically when the trial ends.',
+    q: 'What does it cost?',
+    a: 'You can start on the Free plan with no card: 100 contacts, 1,000 messages and 100,000 AI tokens a month. When the monthly AI tokens run out, conversations are handed to your team instead of being answered automatically. Pro and Enterprise raise those limits; contact us for pricing. Paid plans are paid by bank transfer.',
   },
   {
     q: 'Is my data secure?',
