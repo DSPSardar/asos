@@ -9,41 +9,55 @@
 import React from 'react';
 import Eyebrow from './Eyebrow';
 
+// Every answer describes current behaviour. Do not add compliance claims,
+// uptime promises or performance numbers here (see CLAUDE.md).
 const FAQS = [
   {
-    q: 'Is my data secure?',
-    a: 'Every record is scoped to your own workspace, and your WhatsApp and Meta credentials are encrypted at rest with AES-256-GCM. Traffic is served over TLS. If you need a security review before signing up, contact sales and we will walk you through exactly how the setup works.',
+    q: 'Do I need to write prompts or know anything technical?',
+    a: 'No. You start from a ready-made agent and fill in short, plain-language parts: what it is for, how it should sound, the steps to follow and the rules. You then paste in your own product details. The system turns that into the instructions the AI uses.',
+  },
+  {
+    q: 'Can I see what it will say before my customers do?',
+    a: 'Yes. The sandbox lets you chat with any saved version as if you were a customer. It sends nothing on WhatsApp and creates no leads. Every agent also comes with a sheet of test questions you can run and add to.',
+  },
+  {
+    q: 'Can the AI make things up about my business?',
+    a: 'It is instructed to state only what is in your product context, and to say it will check with the team when the answer is not there. No AI follows instructions perfectly every time, which is why there is a sandbox, a test sheet, and a handover to a person for refunds, complaints and requests to speak to someone.',
   },
   {
     q: 'How long does setup take?',
-    a: 'Most teams are live the same day. You connect your WhatsApp Business number, paste in the facts your AI is allowed to use, and send a test message. Meta Ads attribution takes a little longer if you have not set up the Conversions API before.',
-  },
-  {
-    q: 'What happens after the 14-day trial?',
-    a: 'You pick a plan and carry on, or you do nothing and the workspace pauses. No card is required to start, so nothing is charged automatically when the trial ends.',
-  },
-  {
-    q: 'Does this replace my sales team?',
-    a: 'No — it replaces the follow-up your team never gets to. The AI handles qualification and first response around the clock, then hands over to a human when a lead is ready to buy or asks something outside its brief. Your closers spend their time on leads that are already warm.',
+    a: 'Building and trying an agent can be done in one sitting. New accounts are reviewed before the first sign-in. To go live you connect your own WhatsApp Business number, which depends on your Meta account being ready. Meta Ads attribution takes longer if you have not set up the Conversions API before.',
   },
   {
     q: 'Do I need my own WhatsApp Business account?',
     a: 'Yes. You connect your own WhatsApp Business number so conversations happen under your brand and you keep ownership of the number and the message history.',
   },
   {
-    q: 'Can the AI make things up about my product?',
-    a: 'It is constrained not to. The Closer agent may only use facts you have supplied in your configuration, and replies that stray outside that — inventing discounts, guarantees or services you do not offer — are blocked before they are sent.',
+    q: 'What happens when a customer wants to pay?',
+    a: 'The agent never writes bank or card details. When a customer asks how to pay, the payment instructions you saved in your settings are sent as a separate message, exactly as you wrote them.',
+  },
+  {
+    q: 'Does this replace my team?',
+    a: 'No. It answers first, around the clock, and hands over to a person when a customer is ready to go ahead or asks for something outside its brief. Your team spends its time on conversations that need a person.',
+  },
+  {
+    q: 'What happens after the 14-day trial?',
+    a: 'You pick a plan and carry on, or you do nothing and the workspace pauses. No card is required to start, so nothing is charged automatically when the trial ends.',
+  },
+  {
+    q: 'Is my data secure?',
+    a: 'Every record is scoped to your own workspace, and your WhatsApp and Meta credentials are encrypted at rest with AES-256-GCM. Traffic is served over TLS. If you need a security review before signing up, contact sales and we will walk you through exactly how the setup works.',
   },
 ];
 
 export default function Faq() {
   return (
-    <section id="faq" aria-labelledby="faq-heading" className="border-y border-indigo-500/10">
+    <section id="faq" aria-labelledby="faq-heading" className="border-y border-white/[0.08]">
       <div className="max-w-3xl mx-auto px-6 py-20 md:py-28">
         <div className="text-center mb-12">
           <Eyebrow className="mb-4">Questions</Eyebrow>
-          <h2 id="faq-heading" className="text-3xl md:text-4xl font-bold tracking-tight text-white">
-            Before you <span className="gradient-text">sign up</span>
+          <h2 id="faq-heading" className="lp-h2">
+            Before you <span className="lp-serif lp-accent-text">sign up</span>
           </h2>
         </div>
 
@@ -51,18 +65,18 @@ export default function Faq() {
           {FAQS.map((item) => (
             <details
               key={item.q}
-              className="group glass-card rounded-2xl px-6 py-5 [&_summary::-webkit-details-marker]:hidden"
+              className="group lp-card rounded-2xl px-6 py-5 [&_summary::-webkit-details-marker]:hidden"
             >
-              <summary className="flex items-center justify-between gap-4 cursor-pointer list-none text-base font-semibold text-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 rounded-lg">
+              <summary className="flex items-center justify-between gap-4 cursor-pointer list-none text-base font-semibold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsp-gold rounded-lg">
                 {item.q}
                 <span
                   aria-hidden="true"
-                  className="flex-shrink-0 text-indigo-400 text-xl leading-none transition-transform group-open:rotate-45"
+                  className="flex-shrink-0 text-dsp-gold text-xl leading-none transition-transform group-open:rotate-45"
                 >
                   +
                 </span>
               </summary>
-              <p className="mt-4 text-sm text-slate-400 leading-relaxed">{item.a}</p>
+              <p className="mt-4 text-sm text-dsp-muted leading-relaxed">{item.a}</p>
             </details>
           ))}
         </div>

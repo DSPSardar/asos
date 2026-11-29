@@ -5,14 +5,14 @@ import { BRAND_NAME, LOGIN_HREF, NAV_LINKS, SALES_EMAIL, SIGNUP_HREF } from './l
 
 export default function LandingFooter() {
   return (
-    <footer className="border-t border-indigo-500/10">
+    <footer className="border-t border-white/[0.08]">
       <div className="max-w-6xl mx-auto px-6 py-14">
         <div className="flex flex-col md:flex-row md:items-start gap-10 md:gap-6">
           <div className="md:flex-1">
             <div className="mb-3">
               <LogoMark />
             </div>
-            <p className="text-sm text-slate-400 max-w-xs leading-relaxed">
+            <p className="text-sm text-dsp-muted max-w-xs leading-relaxed">
               The AI Sales Operating System. Close deals while you sleep.
             </p>
           </div>
@@ -24,7 +24,7 @@ export default function LandingFooter() {
                 <li key={link.href}>
                   <a
                     href={link.href}
-                    className="text-sm text-slate-400 hover:text-slate-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 rounded"
+                    className="text-sm text-dsp-muted hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsp-gold rounded"
                   >
                     {link.label}
                   </a>
@@ -37,19 +37,19 @@ export default function LandingFooter() {
             <FooterHeading>Get started</FooterHeading>
             <ul className="space-y-2.5">
               <li>
-                <a href={SIGNUP_HREF} className="text-sm text-slate-400 hover:text-slate-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 rounded">
+                <a href={SIGNUP_HREF} className="text-sm text-dsp-muted hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsp-gold rounded">
                   Start free trial
                 </a>
               </li>
               <li>
-                <a href={LOGIN_HREF} className="text-sm text-slate-400 hover:text-slate-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 rounded">
+                <a href={LOGIN_HREF} className="text-sm text-dsp-muted hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsp-gold rounded">
                   Sign in
                 </a>
               </li>
               <li>
                 <a
                   href={`mailto:${SALES_EMAIL}?subject=${encodeURIComponent(`${BRAND_NAME} Demo Request`)}`}
-                  className="text-sm text-slate-400 hover:text-slate-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 rounded"
+                  className="text-sm text-dsp-muted hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsp-gold rounded"
                 >
                   Contact sales
                 </a>
@@ -61,12 +61,12 @@ export default function LandingFooter() {
             <FooterHeading>Legal</FooterHeading>
             <ul className="space-y-2.5">
               <li>
-                <a href="/privacy" className="text-sm text-slate-400 hover:text-slate-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 rounded">
+                <a href="/privacy" className="text-sm text-dsp-muted hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsp-gold rounded">
                   Privacy Policy
                 </a>
               </li>
               <li>
-                <a href="/terms" className="text-sm text-slate-400 hover:text-slate-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 rounded">
+                <a href="/terms" className="text-sm text-dsp-muted hover:text-white transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsp-gold rounded">
                   Terms of Service
                 </a>
               </li>
@@ -75,7 +75,7 @@ export default function LandingFooter() {
         </div>
 
         <div className="mt-12 pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-dsp-muted">
             © {new Date().getFullYear()} dspagenthub.com · All rights reserved
           </p>
           {/* Both badges here used to overclaim. "End-to-end encrypted" was
@@ -85,7 +85,7 @@ export default function LandingFooter() {
               the claims Faq.jsx and StatsBar.jsx already make and that the
               code actually backs (AES-256-GCM in utils/crypto.js; the worker
               drains the queue continuously). Do not restore the old copy. */}
-          <div className="flex items-center gap-6 text-xs text-slate-400">
+          <div className="flex items-center gap-6 text-xs text-dsp-muted">
             <span className="flex items-center gap-1.5">
               <span aria-hidden="true">🔒</span> Credentials encrypted at rest
             </span>
@@ -103,7 +103,7 @@ export default function LandingFooter() {
 // landmarks in a lighter shade, not the indigo section label.
 function FooterHeading({ children }) {
   return (
-    <h2 className="text-xs font-semibold text-slate-300 uppercase tracking-widest font-mono mb-4">
+    <h2 className="text-xs font-semibold text-dsp-soft uppercase tracking-widest font-mono mb-4">
       {children}
     </h2>
   );

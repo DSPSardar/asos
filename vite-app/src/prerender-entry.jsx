@@ -24,11 +24,11 @@ import Hero from '@components/landing/Hero';
 
 export function render() {
   return renderToStaticMarkup(
-    <>
+    <div className="lp min-h-screen">
       <LandingNav />
       <main>
         <Hero />
       </main>
-    </>
+    </div>
   );
 }

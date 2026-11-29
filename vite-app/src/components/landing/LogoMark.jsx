@@ -8,8 +8,8 @@ export default function LogoMark({ withName = true, glow = false }) {
     <span className="flex items-center gap-3">
       <span
         aria-hidden="true"
-        className={`w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold ${glow ? 'glow-accent' : ''}`}
-        style={{ background: 'linear-gradient(135deg,#6366f1,#8b5cf6)' }}
+        className="w-9 h-9 rounded-lg flex items-center justify-center bg-dsp-gold text-dsp-ink font-extrabold"
+        style={glow ? { boxShadow: '0 0 22px rgba(255,195,77,0.35)' } : undefined}
       >
         A
       </span>
