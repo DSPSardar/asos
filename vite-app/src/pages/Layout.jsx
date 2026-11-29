@@ -28,7 +28,7 @@ const DSP_NAV = [
 const SETTINGS_NAV = [
   { to: '/settings',   label: 'Settings', icon: IconSettings },
   { to: '/billing',    label: 'Billing',  icon: IconCard     },
-  { to: '/onboarding', label: 'Onboarding', icon: IconRocket },
+  { to: '/onboarding', label: 'Getting started', icon: IconRocket },
 ];
 
 const ADMIN_NAV = [

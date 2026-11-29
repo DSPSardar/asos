@@ -2,8 +2,9 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { ALL_ROUTES } from './src/routes.manifest.js';
+import { SECURITY_HEADERS } from './src/securityHeaders.js';
 
 // `vite preview` serves production (see vite-app/Dockerfile) and sends
 // `Cache-Control: no-cache` on everything, including the content-hashed
@@ -65,13 +66,53 @@ const notFoundStatus = () => ({
         res.end(html);
         return;
       }
+
+      // A path with an extension is a file request. If the file is not in
+      // dist/, the static handler used to fall back to index.html at HTTP 200,
+      // so /.env, /wp-login.php or /manifest.json all "existed" and returned
+      // the app shell. Answer those with a plain 404 instead.
+      if (hasExtension && !known) {
+        const dist = path.resolve(__dirname, 'dist');
+        let file;
+        try { file = path.resolve(dist, '.' + decodeURIComponent(pathname)); } catch { file = null; }
+        const inside = file && (file === dist || file.startsWith(dist + path.sep));
+        const exists = inside && existsSync(file) && statSync(file).isFile();
+        if (!exists) {
+          res.statusCode = 404;
+          res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+          res.setHeader('Cache-Control', 'no-cache');
+          res.end('Not found');
+          return;
+        }
+      }
+      next();
+    });
+  },
+});
+
+// Baseline security headers on every response from the production server.
+// There was none before. Deliberately no Content-Security-Policy yet: the app
+// loads Google sign-in, Google Fonts, analytics and error reporting, and uses
+// inline styles, so a CSP needs to be rolled out in report-only mode first.
+//   - HSTS: browsers refuse plain http for this host for a year.
+//   - nosniff: files are only ever treated as their declared type.
+//   - X-Frame-Options / frame-ancestors: the app cannot be framed by another
+//     site (clickjacking on the sign-in and settings pages).
+//   - Referrer-Policy: other sites see the origin only, never the full URL
+//     (which can carry a password-reset token).
+//   - Permissions-Policy: the app never asks for camera, microphone or location.
+const securityHeaders = () => ({
+  name: 'security-headers',
+  configurePreviewServer(server) {
+    server.middlewares.use((req, res, next) => {
+      for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value);
       next();
     });
   },
 });
 
 export default defineConfig({
-  plugins: [react(), immutableAssets(), notFoundStatus()],
+  plugins: [react(), securityHeaders(), immutableAssets(), notFoundStatus()],
 
   resolve: {
     alias: {

@@ -32,7 +32,42 @@
   <meta name="twitter:image" content="https://dspagenthub.com/og-cover.png">
 
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <link rel="icon" href="/favicon.ico" sizes="48x48">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <meta name="theme-color" content="#0e2a47">
+
+  <!-- Structured data for search engines. Facts only: no prices, ratings or
+       review counts, because none can be sourced (see CLAUDE.md). -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://dspagenthub.com/#org",
+        "name": "ASOS",
+        "url": "https://dspagenthub.com/",
+        "logo": "https://dspagenthub.com/apple-touch-icon.png"
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://dspagenthub.com/#site",
+        "name": "ASOS",
+        "url": "https://dspagenthub.com/",
+        "publisher": { "@id": "https://dspagenthub.com/#org" }
+      },
+      {
+        "@type": "SoftwareApplication",
+        "name": "ASOS",
+        "applicationCategory": "BusinessApplication",
+        "operatingSystem": "Web",
+        "url": "https://dspagenthub.com/",
+        "description": "Build a WhatsApp agent for your business without writing a prompt. Start from a ready-made agent, add your prices and rules, try it in a sandbox, and publish when the tests pass.",
+        "publisher": { "@id": "https://dspagenthub.com/#org" }
+      }
+    ]
+  }
+  </script>
 
   <!-- The font binaries come from fonts.gstatic.com, a different origin than
        the stylesheet — without this the browser pays a fresh DNS+TCP+TLS
