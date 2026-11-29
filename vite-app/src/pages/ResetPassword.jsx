@@ -18,7 +18,7 @@ function PasswordInput({ label, value, onChange, visible, onToggle, autoComplete
           minLength={8}
           maxLength={128}
           className="w-full rounded-xl px-4 py-3 pr-12 text-sm text-slate-100 outline-none transition-all focus:ring-2 focus:ring-indigo-500/40"
-          style={{ background: 'rgba(15,23,42,0.7)', border: '1px solid rgba(99,102,241,0.2)' }}
+          style={{ background: 'rgba(22,27,36,0.7)', border: '1px solid rgba(176,82,47,0.2)' }}
           placeholder="At least 8 characters"
         />
         <button
@@ -81,19 +81,19 @@ export default function ResetPassword() {
   const invalidLink = !token;
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-5 relative overflow-hidden" style={{ background: '#030712' }}>
+    <div className="min-h-screen flex items-center justify-center p-5 relative overflow-hidden" style={{ background: '#0b1f36' }}>
       <div className="absolute inset-0 pointer-events-none" style={{
-        backgroundImage: 'linear-gradient(rgba(99,102,241,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(99,102,241,0.04) 1px,transparent 1px)',
+        backgroundImage: 'linear-gradient(rgba(176,82,47,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(176,82,47,0.04) 1px,transparent 1px)',
         backgroundSize: '56px 56px',
       }} />
       <div className="absolute top-0 left-1/3 w-96 h-96 rounded-full opacity-20 pointer-events-none"
-           style={{ background: 'radial-gradient(circle,#6366f1,transparent 70%)', filter: 'blur(90px)' }} />
+           style={{ background: 'radial-gradient(circle,#c15f3c,transparent 70%)', filter: 'blur(90px)' }} />
 
       <main className="glass relative w-full max-w-md rounded-3xl p-8 sm:p-10"
-            style={{ border: '1px solid rgba(99,102,241,0.18)' }}>
+            style={{ border: '1px solid rgba(176,82,47,0.18)' }}>
         <div className="flex items-center gap-3 mb-8">
           <div className="w-11 h-11 rounded-2xl flex items-center justify-center text-white font-bold"
-               style={{ background: 'linear-gradient(135deg,#6366f1,#8b5cf6)' }}>A</div>
+               style={{ background: 'linear-gradient(135deg,#9e4526,#b0522f)' }}>A</div>
           <div>
             <div className="font-bold text-white">{BRAND_NAME}</div>
             <div className="text-[10px] text-indigo-400 tracking-widest font-mono">SECURE PASSWORD RESET</div>
@@ -109,7 +109,7 @@ export default function ResetPassword() {
               Your password has been changed and previous refresh sessions were signed out.
             </p>
             <Link to="/auth" className="block w-full text-center rounded-xl py-3 text-sm font-semibold text-white"
-                  style={{ background: 'linear-gradient(135deg,#6366f1,#8b5cf6)' }}>
+                  style={{ background: 'linear-gradient(135deg,#9e4526,#b0522f)' }}>
               Sign in with new password →
             </Link>
           </div>
@@ -120,7 +120,7 @@ export default function ResetPassword() {
               This link is incomplete. Request a new password-reset email from the sign-in page.
             </p>
             <Link to="/auth?forgot=1" className="block w-full text-center rounded-xl py-3 text-sm font-semibold text-white"
-                  style={{ background: 'linear-gradient(135deg,#6366f1,#8b5cf6)' }}>
+                  style={{ background: 'linear-gradient(135deg,#9e4526,#b0522f)' }}>
               Request a new link →
             </Link>
           </div>
@@ -157,7 +157,7 @@ export default function ResetPassword() {
               />
               <button type="submit" disabled={submitting}
                       className="w-full rounded-xl py-3 text-sm font-semibold text-white disabled:opacity-50 disabled:cursor-not-allowed"
-                      style={{ background: 'linear-gradient(135deg,#6366f1,#8b5cf6)' }}>
+                      style={{ background: 'linear-gradient(135deg,#9e4526,#b0522f)' }}>
                 {submitting ? 'Updating password…' : 'Update password →'}
               </button>
             </form>

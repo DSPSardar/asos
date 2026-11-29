@@ -57,6 +57,9 @@ const previewDataFor = (url = '') => {
   if (path === '/leads/hot' || path === '/leads/handoff' || path === '/leads') return [];
   if (path === '/users' || path.startsWith('/conversations') || path.startsWith('/campaigns')) return [];
   if (path === '/reports' || path === '/billing/invoices' || path.includes('/drafts')) return [];
+  // Without this the Billing page crashed in the demo: the bank-transfer
+  // panel maps over the list and got a non-array back.
+  if (path === '/billing/manual-payments') return [];
   if (path === '/settings') return { name: 'ASOS Demo Workspace', mockMode: true };
   if (path === '/ai/knowledge-gaps') return { gaps: [] };
 

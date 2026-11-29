@@ -8,13 +8,13 @@ import { leadsAPI, analyticsAPI, campaignsAPI } from '@lib/api';
 
 // ── Palette ───────────────────────────────────────────────────────────────────
 const COLORS = {
-  indigo:  '#6366f1',
-  violet:  '#8b5cf6',
+  indigo:  '#c15f3c',
+  violet:  '#e5a488',
   emerald: '#10b981',
   amber:   '#f59e0b',
   rose:    '#f43f5e',
   sky:     '#0ea5e9',
-  slate:   '#64748b',
+  slate:   '#7f93b5',
 };
 const PIE_COLORS = [COLORS.indigo, COLORS.violet, COLORS.emerald, COLORS.amber, COLORS.sky];
 
@@ -57,7 +57,7 @@ const CustomTooltip = ({ active, payload, label, prefix='' }) => {
   );
 };
 
-const CHART_STYLE = { fontFamily: 'inherit', fontSize: 11, fill: '#94a3b8' };
+const CHART_STYLE = { fontFamily: 'inherit', fontSize: 11, fill: '#9fb0ce' };
 
 // ── Main component ────────────────────────────────────────────────────────────
 export default function DSPReports() {

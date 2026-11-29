@@ -507,12 +507,12 @@ function ThreadList({ threads, allCount, activeId, onSelect, filter, onFilter, s
               onClick={() => onFilter(f.id)}
               className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors ${
                 filter === f.id
-                  ? 'border-accent/40 bg-accent/15 text-accent'
+                  ? 'border-accent/40 bg-accent/15 text-indigo-400'
                   : 'border-slate-700/60 bg-transparent text-slate-400 hover:bg-surface2/60 hover:text-slate-200'
               }`}
             >
               {f.label}
-              {f.badge ? <span className="rounded-full bg-accent/20 px-1.5 text-[9px] font-semibold text-accent">{f.badge}</span> : null}
+              {f.badge ? <span className="rounded-full bg-accent/20 px-1.5 text-[9px] font-semibold text-indigo-400">{f.badge}</span> : null}
             </button>
           ))}
         </div>
@@ -533,7 +533,7 @@ function ThreadList({ threads, allCount, activeId, onSelect, filter, onFilter, s
           <button
             onClick={onLoadMore}
             disabled={loadingMore}
-            className="m-3 w-[calc(100%-1.5rem)] rounded-lg border border-dashed border-slate-700/60 py-2 text-[11px] text-slate-400 hover:border-accent/40 hover:text-accent disabled:opacity-50"
+            className="m-3 w-[calc(100%-1.5rem)] rounded-lg border border-dashed border-slate-700/60 py-2 text-[11px] text-slate-400 hover:border-accent/40 hover:text-indigo-400 disabled:opacity-50"
           >
             {loadingMore ? 'Loading…' : `Load more · ${total - allCount} older`}
           </button>
@@ -599,7 +599,7 @@ function HandlerBadge({ handler }) {
   return (
     <span
       className={`inline-flex items-center gap-1 rounded-full border px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider ${
-        isAI ? 'border-accent/30 bg-accent/10 text-accent' : 'border-amber-400/30 bg-amber-400/10 text-amber-300'
+        isAI ? 'border-accent/30 bg-accent/10 text-indigo-400' : 'border-amber-400/30 bg-amber-400/10 text-amber-300'
       }`}
     >
       <span className={`inline-block h-1 w-1 rounded-full ${isAI ? 'bg-accent' : 'bg-amber-300'}`} />
@@ -822,7 +822,7 @@ function ConversationView({ thread, messages, msgLoading, mobileView, onBack, on
 
       <div className={`flex items-center justify-between gap-3 border-t px-4 py-2.5 text-xs md:px-6 ${
         aiOn
-          ? 'border-accent/20 bg-accent/5 text-accent'
+          ? 'border-accent/20 bg-accent/5 text-indigo-400'
           : 'border-amber-400/20 bg-amber-400/5 text-amber-300'
       }`}>
         <div className="flex items-center gap-2">
@@ -903,7 +903,7 @@ function AiToggle({ on, onChange }) {
       onClick={() => onChange(!on)}
       className={`inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
         on
-          ? 'border-accent/40 bg-accent/15 text-accent hover:bg-accent/20'
+          ? 'border-accent/40 bg-accent/15 text-indigo-400 hover:bg-accent/20'
           : 'border-amber-400/40 bg-amber-400/10 text-amber-300 hover:bg-amber-400/15'
       }`}
       title={on ? 'AI is replying — click to take over' : 'You are replying — click to hand back to AI'}
@@ -986,7 +986,7 @@ function MessageBubble({ m }) {
             <span>Welcome voice note</span>
           </div>
           <div className="mt-1 flex items-center gap-1.5 px-1 text-[10px] text-slate-500">
-            <span className="rounded bg-accent/15 px-1 py-px font-semibold text-accent">AI</span>
+            <span className="rounded bg-accent/15 px-1 py-px font-semibold text-indigo-400">AI</span>
             <span className="tabular-nums">{m.ts}</span>
           </div>
         </div>
@@ -1044,7 +1044,7 @@ function MessageBubble({ m }) {
             <div className="mt-1 max-w-full whitespace-pre-line px-1 text-[12.5px] text-slate-300">{m.text}</div>
           )}
           <div className="mt-1 flex items-center gap-1.5 px-1 text-[10px] text-slate-500">
-            {ai             && <span className="rounded bg-accent/15 px-1 py-px font-semibold text-accent">AI</span>}
+            {ai             && <span className="rounded bg-accent/15 px-1 py-px font-semibold text-indigo-400">AI</span>}
             {!incoming && !ai && <span className="rounded bg-violet-300/15 px-1 py-px font-semibold text-violet-300">You</span>}
             <span className="tabular-nums">{m.ts}</span>
           </div>
@@ -1068,7 +1068,7 @@ function MessageBubble({ m }) {
           {m.text}
         </div>
         <div className="mt-1 flex items-center gap-1.5 px-1 text-[10px] text-slate-500">
-          {ai             && <span className="rounded bg-accent/15 px-1 py-px font-semibold text-accent">AI</span>}
+          {ai             && <span className="rounded bg-accent/15 px-1 py-px font-semibold text-indigo-400">AI</span>}
           {!incoming && !ai && <span className="rounded bg-violet-300/15 px-1 py-px font-semibold text-violet-300">You</span>}
           <span className="tabular-nums">{m.ts}</span>
         </div>

@@ -215,14 +215,14 @@ function NavSection({ label, items, className = '' }) {
               className={({ isActive }) =>
                 `group flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-all ${
                   isActive
-                    ? 'bg-accent/15 text-white shadow-[inset_0_0_0_1px_rgba(99,102,241,0.25)]'
+                    ? 'bg-accent/15 text-white shadow-[inset_0_0_0_1px_rgba(176,82,47,0.25)]'
                     : 'text-slate-400 hover:bg-surface2/60 hover:text-slate-100'
                 }`
               }
             >
               {({ isActive }) => (
                 <>
-                  <item.icon className={`h-4 w-4 transition-colors ${isActive ? 'text-accent' : 'text-slate-500 group-hover:text-slate-300'}`} />
+                  <item.icon className={`h-4 w-4 transition-colors ${isActive ? 'text-indigo-400' : 'text-slate-500 group-hover:text-slate-300'}`} />
                   <span>{item.label}</span>
                 </>
               )}

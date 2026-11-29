@@ -5,18 +5,39 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Space Grotesk', 'sans-serif'],
+        sans: ['Inter', 'Segoe UI', 'system-ui', 'sans-serif'],
         mono: ['JetBrains Mono', 'monospace'],
         landing: ['Inter', 'Segoe UI', 'system-ui', 'sans-serif'],
         serif: ['Instrument Serif', 'Georgia', 'serif'],
       },
       colors: {
-        bg:       '#030712',
-        surface:  '#0f172a',
-        surface2: '#1e293b',
-        surface3: '#334155',
-        accent:   '#6366f1',
-        accent2:  '#8b5cf6',
+        // App-wide tokens, in the DSP scheme (digitalservicesprogram.com):
+        // navy page, ink panels, terracotta accent.
+        bg:       '#0b1f36',  // page background (DSP hero base)
+        surface:  '#161b24',  // panels (--t-ink-2)
+        surface2: '#1f2a3d',
+        surface3: '#33415c',
+        accent:   '#b0522f',  // --t-accent
+        accent2:  '#c15f3c',  // --t-accent-bright
+
+        // The app's pages are written with Tailwind's indigo / violet / slate
+        // classes. Redefining those three palettes here re-skins every page
+        // in one place: indigo and violet become the DSP terracotta family,
+        // slate becomes the DSP navy-tinted neutrals. 300–400 are the tint
+        // (#e5a488), which DSP uses for accent text on dark; 600 is the
+        // button colour.
+        indigo: {
+          50: '#fbe9e0', 100: '#f6d5c5', 200: '#efc0aa', 300: '#ebb198', 400: '#e5a488',
+          500: '#c15f3c', 600: '#b0522f', 700: '#9e4526', 800: '#8c3a28', 900: '#6f2d1f', 950: '#4a1d14',
+        },
+        violet: {
+          50: '#fbe9e0', 100: '#f6d5c5', 200: '#efc0aa', 300: '#ebb198', 400: '#e5a488',
+          500: '#c15f3c', 600: '#b0522f', 700: '#9e4526', 800: '#8c3a28', 900: '#6f2d1f', 950: '#4a1d14',
+        },
+        slate: {
+          50: '#f4f7fc', 100: '#e9edf8', 200: '#dde6f5', 300: '#c9d6ec', 400: '#9fb0ce',
+          500: '#7f93b5', 600: '#5a6b8c', 700: '#33415c', 800: '#1f2a3d', 900: '#161b24', 950: '#0e1116',
+        },
         // DSP brand palette — exact values from the digitalservicesprogram.com
         // stylesheet (:root --t-* variables). Used by the public landing and
         // legal pages only; the dashboard keeps the colours above.

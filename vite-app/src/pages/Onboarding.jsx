@@ -40,7 +40,7 @@ export default function Onboarding() {
         action={
           <button
             onClick={() => setSkipping(true)}
-            className="text-xs text-slate-500 transition-colors hover:text-accent"
+            className="text-xs text-slate-500 transition-colors hover:text-indigo-400"
           >
             Skip onboarding →
           </button>
@@ -53,7 +53,7 @@ export default function Onboarding() {
         <section className="glass-card overflow-hidden rounded-xl">
           <header className="flex items-center justify-between border-b border-slate-800/60 px-6 py-4">
             <div>
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-accent">Step {current.id} of {STEPS.length}</div>
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-indigo-400">Step {current.id} of {STEPS.length}</div>
               <h2 className="mt-0.5 text-base font-semibold tracking-tight text-slate-100">{current.title}</h2>
               <p className="mt-0.5 text-xs text-slate-500">{current.blurb}</p>
             </div>
@@ -89,7 +89,7 @@ export default function Onboarding() {
         </section>
 
         <p className="text-center text-[11px] text-slate-600">
-          Need help? <a href="mailto:support@asos.io" className="text-slate-400 hover:text-accent">support@asos.io</a>
+          Need help? <a href="mailto:support@asos.io" className="text-slate-400 hover:text-indigo-400">support@asos.io</a>
         </p>
       </div>
 
@@ -119,7 +119,7 @@ function Stepper({ step, completed, onJump }) {
                 onClick={() => onJump(s.id)}
                 className={`group flex w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left transition-all ${
                   isActive
-                    ? 'border-accent/50 bg-accent/10 shadow-[0_0_20px_rgba(99,102,241,0.15)]'
+                    ? 'border-accent/50 bg-accent/10 shadow-[0_0_20px_rgba(176,82,47,0.15)]'
                     : isDone
                       ? 'border-emerald-500/30 bg-emerald-500/5 hover:bg-emerald-500/10'
                       : 'border-slate-800/60 bg-surface/30 hover:border-slate-700'
@@ -220,8 +220,8 @@ function Placeholder({ title, body, cta, ctaHref, onClick }) {
       <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-slate-500">{body}</p>
       {cta && (
         ctaHref
-          ? <a href={ctaHref} className="mt-4 inline-block rounded-md border border-accent/30 bg-accent/10 px-3 py-1.5 text-[11px] font-medium text-accent transition-colors hover:bg-accent/20">{cta}</a>
-          : <button onClick={onClick} className="mt-4 rounded-md border border-accent/30 bg-accent/10 px-3 py-1.5 text-[11px] font-medium text-accent transition-colors hover:bg-accent/20">{cta}</button>
+          ? <a href={ctaHref} className="mt-4 inline-block rounded-md border border-accent/30 bg-accent/10 px-3 py-1.5 text-[11px] font-medium text-indigo-400 transition-colors hover:bg-accent/20">{cta}</a>
+          : <button onClick={onClick} className="mt-4 rounded-md border border-accent/30 bg-accent/10 px-3 py-1.5 text-[11px] font-medium text-indigo-400 transition-colors hover:bg-accent/20">{cta}</button>
       )}
     </div>
   );
@@ -276,7 +276,7 @@ function ReviewCard() {
           </li>
         ))}
       </ul>
-      <div className="mt-4 rounded-md border border-accent/30 bg-accent/5 px-3 py-2 text-[11px] text-accent">
+      <div className="mt-4 rounded-md border border-accent/30 bg-accent/5 px-3 py-2 text-[11px] text-indigo-400">
         Click <strong>Go live ✓</strong> to enable AI auto-replies on every inbound WhatsApp message.
       </div>
     </div>

@@ -21,7 +21,7 @@ const DEMO_KPIS = [
 ];
 
 const DEMO_FUNNEL = [
-  { stage:'Lead',      count:1028, color:'#6366f1' },
+  { stage:'Lead',      count:1028, color:'#c15f3c' },
   { stage:'Qualified', count: 612, color:'#06b6d4' },
   { stage:'Proposal',  count: 274, color:'#a855f7' },
   { stage:'Won',       count: 189, color:'#10b981' },
@@ -32,7 +32,7 @@ const DEMO_SOURCE_PIE = [
   { name:'Facebook Ads',  value: 27, color:'#3b82f6' },
   { name:'Instagram',     value: 16, color:'#ec4899' },
   { name:'Referral',      value: 10, color:'#f59e0b' },
-  { name:'Website',       value:  6, color:'#94a3b8' },
+  { name:'Website',       value:  6, color:'#9fb0ce' },
 ];
 
 const DEMO_AI_VS_HUMAN = [
@@ -99,7 +99,7 @@ const fmtPKR = (n) => {
 // ─────────────────────────────────────────────────────────────
 // Page
 // ─────────────────────────────────────────────────────────────
-const PIE_COLORS = ['#22c55e', '#3b82f6', '#ec4899', '#f59e0b', '#94a3b8', '#a855f7'];
+const PIE_COLORS = ['#22c55e', '#3b82f6', '#ec4899', '#f59e0b', '#9fb0ce', '#a855f7'];
 
 export default function Analytics() {
   const isDemo = useAuthStore((state) => state.token === DEMO_ACCESS_TOKEN);
@@ -165,9 +165,9 @@ export default function Analytics() {
     // ── Funnel ────────────────────────────────────────────────
     if (fnRes.status === 'fulfilled') {
       const arr = fnRes.value.data?.data?.funnel || fnRes.value.data?.funnel || [];
-      const COLOR = { NEW:'#6366f1', QUALIFYING:'#06b6d4', DIAGNOSED:'#a855f7', PROPOSED:'#f59e0b', CLOSED_WON:'#10b981' };
+      const COLOR = { NEW:'#c15f3c', QUALIFYING:'#06b6d4', DIAGNOSED:'#a855f7', PROPOSED:'#f59e0b', CLOSED_WON:'#10b981' };
       const LABEL = { NEW:'Lead', QUALIFYING:'Qualified', DIAGNOSED:'Diagnosed', PROPOSED:'Proposed', CLOSED_WON:'Won' };
-      const mapped = arr.filter(f => f.stage !== 'CLOSED_LOST').map(f => ({ stage: LABEL[f.stage]||f.stage, count: f.count, color: COLOR[f.stage]||'#64748b' }));
+      const mapped = arr.filter(f => f.stage !== 'CLOSED_LOST').map(f => ({ stage: LABEL[f.stage]||f.stage, count: f.count, color: COLOR[f.stage]||'#7f93b5' }));
       setFunnelData(mapped);
     }
 
@@ -287,7 +287,7 @@ export default function Analytics() {
 
         {/* Section D — Time-series 2x2 grid */}
         <section className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <TimeSeriesCard title="Daily Inbound Messages" hint={`last ${range}`}  data={dailyLeads}         dataKey="n"   color="#6366f1" type="bar" />
+          <TimeSeriesCard title="Daily Inbound Messages" hint={`last ${range}`}  data={dailyLeads}         dataKey="n"   color="#c15f3c" type="bar" />
           <TimeSeriesCard title="Daily Conversions"      hint={`last ${range}`}  data={dailyConv}          dataKey="n"   color="#10b981" type="line" />
           <TimeSeriesCard title="Daily AI Messages"      hint={`last ${range}`}  data={aiMessages}         dataKey="n"   color="#f59e0b" type="area" />
           <TimeSeriesCard title="Hot Leads by Hour"      hint="last 7 days"      data={hotByHour}          dataKey="n"   color="#ef4444" type="bar" xKey="h" suffix=":00" />
@@ -428,8 +428,8 @@ function SourceAttribution({ data = [] }) {
                 {data.map((s) => <Cell key={s.name} fill={s.color} />)}
               </Pie>
               <Tooltip
-                contentStyle={{ background:'rgba(15,23,42,0.95)', border:'1px solid rgba(99,102,241,0.25)', borderRadius:8, fontSize:12 }}
-                labelStyle={{ color:'#94a3b8' }} itemStyle={{ color:'#f1f5f9' }}
+                contentStyle={{ background:'rgba(22,27,36,0.95)', border:'1px solid rgba(176,82,47,0.25)', borderRadius:8, fontSize:12 }}
+                labelStyle={{ color:'#9fb0ce' }} itemStyle={{ color:'#e9edf8' }}
                 formatter={(v, n) => [`${v}%`, n]}
               />
             </PieChart>
@@ -466,7 +466,7 @@ function AiVsHuman({ metrics = [] }) {
             <li key={m.metric} className="grid grid-cols-12 items-center gap-3 px-5 py-3">
               <span className="col-span-4 text-xs font-medium text-slate-300">{m.metric}</span>
               <div className="col-span-4 text-right">
-                <span className="text-[10px] uppercase tracking-wider text-accent">AI</span>
+                <span className="text-[10px] uppercase tracking-wider text-indigo-400">AI</span>
                 <span className="ml-2 text-sm font-semibold tabular-nums text-slate-100">
                   {m.ai}
                   <span className="ml-0.5 text-[10px] text-slate-500">{m.label}</span>
@@ -506,11 +506,11 @@ function TimeSeriesCard({ title, hint, data, dataKey, color, type, xKey = 'd', p
         <ResponsiveContainer width="100%" height="100%">
           {type === 'line' ? (
             <LineChart data={data} margin={{ top: 8, right: 8, left: -16, bottom: 0 }}>
-              <CartesianGrid stroke="#1e293b" strokeDasharray="3 3" />
-              <XAxis dataKey={xKey} stroke="#475569" tick={{ fill:'#64748b', fontSize:10 }} tickLine={false} axisLine={{ stroke:'#1e293b' }} />
-              <YAxis              stroke="#475569" tick={{ fill:'#64748b', fontSize:10 }} tickLine={false} axisLine={false} width={32} />
-              <Tooltip contentStyle={{ background:'rgba(15,23,42,0.95)', border:'1px solid rgba(99,102,241,0.25)', borderRadius:8, fontSize:12 }}
-                       labelStyle={{ color:'#94a3b8' }} itemStyle={{ color:'#f1f5f9' }}
+              <CartesianGrid stroke="#1f2a3d" strokeDasharray="3 3" />
+              <XAxis dataKey={xKey} stroke="#5a6b8c" tick={{ fill:'#7f93b5', fontSize:10 }} tickLine={false} axisLine={{ stroke:'#1f2a3d' }} />
+              <YAxis              stroke="#5a6b8c" tick={{ fill:'#7f93b5', fontSize:10 }} tickLine={false} axisLine={false} width={32} />
+              <Tooltip contentStyle={{ background:'rgba(22,27,36,0.95)', border:'1px solid rgba(176,82,47,0.25)', borderRadius:8, fontSize:12 }}
+                       labelStyle={{ color:'#9fb0ce' }} itemStyle={{ color:'#e9edf8' }}
                        formatter={(v) => [`${prefix}${v}${suffix}`, '']} separator="" />
               <Line type="monotone" dataKey={dataKey} stroke={color} strokeWidth={2} dot={{ r:3, fill:color }} activeDot={{ r:5 }} />
             </LineChart>
@@ -522,22 +522,22 @@ function TimeSeriesCard({ title, hint, data, dataKey, color, type, xKey = 'd', p
                   <stop offset="100%" stopColor={color} stopOpacity={0.05} />
                 </linearGradient>
               </defs>
-              <CartesianGrid stroke="#1e293b" strokeDasharray="3 3" />
-              <XAxis dataKey={xKey} stroke="#475569" tick={{ fill:'#64748b', fontSize:10 }} tickLine={false} axisLine={{ stroke:'#1e293b' }} />
-              <YAxis              stroke="#475569" tick={{ fill:'#64748b', fontSize:10 }} tickLine={false} axisLine={false} width={32} />
-              <Tooltip contentStyle={{ background:'rgba(15,23,42,0.95)', border:'1px solid rgba(99,102,241,0.25)', borderRadius:8, fontSize:12 }}
-                       labelStyle={{ color:'#94a3b8' }} itemStyle={{ color:'#f1f5f9' }}
+              <CartesianGrid stroke="#1f2a3d" strokeDasharray="3 3" />
+              <XAxis dataKey={xKey} stroke="#5a6b8c" tick={{ fill:'#7f93b5', fontSize:10 }} tickLine={false} axisLine={{ stroke:'#1f2a3d' }} />
+              <YAxis              stroke="#5a6b8c" tick={{ fill:'#7f93b5', fontSize:10 }} tickLine={false} axisLine={false} width={32} />
+              <Tooltip contentStyle={{ background:'rgba(22,27,36,0.95)', border:'1px solid rgba(176,82,47,0.25)', borderRadius:8, fontSize:12 }}
+                       labelStyle={{ color:'#9fb0ce' }} itemStyle={{ color:'#e9edf8' }}
                        formatter={(v) => [`${prefix}${v}${suffix}`, '']} separator="" />
               <Area type="monotone" dataKey={dataKey} stroke={color} strokeWidth={2} fill={`url(#grad-${dataKey})`} />
             </AreaChart>
           ) : (
             <BarChart data={data} margin={{ top: 8, right: 8, left: -16, bottom: 0 }} barCategoryGap="22%">
-              <CartesianGrid stroke="#1e293b" strokeDasharray="3 3" />
-              <XAxis dataKey={xKey} stroke="#475569" tick={{ fill:'#64748b', fontSize:10 }} tickLine={false} axisLine={{ stroke:'#1e293b' }} />
-              <YAxis              stroke="#475569" tick={{ fill:'#64748b', fontSize:10 }} tickLine={false} axisLine={false} width={32} />
-              <Tooltip cursor={{ fill:'rgba(99,102,241,0.06)' }}
-                       contentStyle={{ background:'rgba(15,23,42,0.95)', border:'1px solid rgba(99,102,241,0.25)', borderRadius:8, fontSize:12 }}
-                       labelStyle={{ color:'#94a3b8' }} itemStyle={{ color:'#f1f5f9' }}
+              <CartesianGrid stroke="#1f2a3d" strokeDasharray="3 3" />
+              <XAxis dataKey={xKey} stroke="#5a6b8c" tick={{ fill:'#7f93b5', fontSize:10 }} tickLine={false} axisLine={{ stroke:'#1f2a3d' }} />
+              <YAxis              stroke="#5a6b8c" tick={{ fill:'#7f93b5', fontSize:10 }} tickLine={false} axisLine={false} width={32} />
+              <Tooltip cursor={{ fill:'rgba(176,82,47,0.06)' }}
+                       contentStyle={{ background:'rgba(22,27,36,0.95)', border:'1px solid rgba(176,82,47,0.25)', borderRadius:8, fontSize:12 }}
+                       labelStyle={{ color:'#9fb0ce' }} itemStyle={{ color:'#e9edf8' }}
                        formatter={(v) => [`${prefix}${v}${suffix}`, '']} separator="" />
               <Bar dataKey={dataKey} fill={color} radius={[3, 3, 0, 0]} />
             </BarChart>

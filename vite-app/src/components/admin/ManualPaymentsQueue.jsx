@@ -150,7 +150,7 @@ export default function ManualPaymentsQueue() {
                   <td className="py-2.5 pr-4 font-mono text-slate-400">{r.reference || '—'}</td>
                   <td className="py-2.5 pr-4">
                     {r.hasProof ? (
-                      <button onClick={() => viewProof(r)} className="text-accent hover:underline">View</button>
+                      <button onClick={() => viewProof(r)} className="text-indigo-400 hover:underline">View</button>
                     ) : <span className="text-slate-600">none</span>}
                   </td>
                   <td className="py-2.5 pr-4">

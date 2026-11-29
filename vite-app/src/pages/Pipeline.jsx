@@ -28,11 +28,11 @@ const createdSinceFor = (dateFilter) => {
 // Style maps
 // ─────────────────────────────────────────────────────────────
 const STAGES = [
-  { key:'NEW',       label:'New',       color:'#6366f1', accent:'border-indigo-500/40 bg-indigo-500/5' },
+  { key:'NEW',       label:'New',       color:'#c15f3c', accent:'border-indigo-500/40 bg-indigo-500/5' },
   { key:'QUALIFIED', label:'Qualified', color:'#06b6d4', accent:'border-cyan-500/40 bg-cyan-500/5' },
   { key:'PROPOSAL',  label:'Proposal',  color:'#a855f7', accent:'border-violet-500/40 bg-violet-500/5' },
   { key:'WON',       label:'Won',       color:'#10b981', accent:'border-emerald-500/40 bg-emerald-500/5' },
-  { key:'LOST',      label:'Lost',      color:'#475569', accent:'border-slate-500/30 bg-slate-500/5' },
+  { key:'LOST',      label:'Lost',      color:'#5a6b8c', accent:'border-slate-500/30 bg-slate-500/5' },
 ];
 
 const SCORE_STYLES = {
@@ -500,13 +500,13 @@ function Toolbar({ view, setView, search, setSearch, scoreFilter, setScoreFilter
       <div className="flex items-center rounded-lg border border-slate-700/60 bg-surface/50 p-0.5">
         <button
           onClick={() => setView('kanban')}
-          className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${view === 'kanban' ? 'bg-accent/20 text-accent' : 'text-slate-400 hover:text-slate-200'}`}
+          className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${view === 'kanban' ? 'bg-accent/20 text-indigo-400' : 'text-slate-400 hover:text-slate-200'}`}
         >
           Kanban
         </button>
         <button
           onClick={() => setView('table')}
-          className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${view === 'table' ? 'bg-accent/20 text-accent' : 'text-slate-400 hover:text-slate-200'}`}
+          className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${view === 'table' ? 'bg-accent/20 text-indigo-400' : 'text-slate-400 hover:text-slate-200'}`}
         >
           Table
         </button>
@@ -597,7 +597,7 @@ const KanbanColumn = React.memo(function KanbanColumn({ stage: s, cards, onSelec
         {cards.length > shown && (
           <button
             onClick={() => setShown((n) => n + COLUMN_PAGE)}
-            className="w-full rounded-lg border border-dashed border-slate-700/60 py-2 text-[11px] text-slate-400 hover:border-accent/40 hover:text-accent"
+            className="w-full rounded-lg border border-dashed border-slate-700/60 py-2 text-[11px] text-slate-400 hover:border-accent/40 hover:text-indigo-400"
           >
             Show {Math.min(COLUMN_PAGE, cards.length - shown)} more · {cards.length - shown} hidden
           </button>
@@ -644,7 +644,7 @@ const LeadCard = React.memo(function LeadCard({ lead, onSelect }) {
       )}
       <div className="mt-1 flex items-center justify-between text-[10px] text-slate-500">
         <span>{lead.lastActivity} ago · {formatPKR(lead.value)}</span>
-        <span className="text-slate-600 transition-colors group-hover:text-accent">View →</span>
+        <span className="text-slate-600 transition-colors group-hover:text-indigo-400">View →</span>
       </div>
     </button>
   );
@@ -730,7 +730,7 @@ function TableView({ leads, onSelect }) {
                 <td className="px-3 py-2.5 text-xs tabular-nums text-slate-400">{l.lastActivity} ago</td>
                 <td className="px-3 py-2.5 text-xs font-semibold tabular-nums text-slate-200">{formatPKR(l.value)}</td>
                 <td className="px-3 py-2.5 text-xs text-slate-500">{l.owner}</td>
-                <td className="px-3 py-2.5 text-right text-[11px] text-accent">View →</td>
+                <td className="px-3 py-2.5 text-right text-[11px] text-indigo-400">View →</td>
               </tr>
             ))}
             {sorted.length === 0 && (
@@ -880,7 +880,7 @@ function DetailContent({ lead, onClose, onStageChange, onMarkWon, onAddNote, onU
                       className="h-full rounded-full transition-all"
                       style={{
                         width: `${(lead.aiScore / 10) * 100}%`,
-                        background: lead.aiScore >= 8 ? '#ef4444' : lead.aiScore >= 5 ? '#f59e0b' : '#64748b',
+                        background: lead.aiScore >= 8 ? '#ef4444' : lead.aiScore >= 5 ? '#f59e0b' : '#7f93b5',
                       }}
                     />
                   </div>
@@ -931,13 +931,13 @@ function DetailContent({ lead, onClose, onStageChange, onMarkWon, onAddNote, onU
         <section className="border-b border-slate-800/60 px-5 py-4">
           <div className="mb-2 flex items-center justify-between">
             <h4 className="text-[10px] uppercase tracking-wider text-slate-500">Last 3 WhatsApp messages</h4>
-            <a href={threadLink(lead)} className="text-[11px] text-accent transition-colors hover:underline">Open thread →</a>
+            <a href={threadLink(lead)} className="text-[11px] text-indigo-400 transition-colors hover:underline">Open thread →</a>
           </div>
           <ul className="space-y-2">
             {lead.lastMessages.map((m, i) => (
               <li key={i} className={`rounded-lg border px-2.5 py-1.5 text-xs ${
                 m.from === 'contact' ? 'border-slate-800/60 bg-surface2/40 text-slate-200'
-                : m.from === 'ai'    ? 'border-accent/20 bg-accent/5 text-accent'
+                : m.from === 'ai'    ? 'border-accent/20 bg-accent/5 text-indigo-400'
                                      : 'border-violet-400/20 bg-violet-500/10 text-violet-200'}`}>
                 <div className="mb-0.5 flex items-center gap-1.5 text-[9px] uppercase tracking-wider">
                   <span className="font-semibold">{m.from === 'contact' ? lead.name.split(' ')[0] : m.from === 'ai' ? 'AI' : 'You'}</span>

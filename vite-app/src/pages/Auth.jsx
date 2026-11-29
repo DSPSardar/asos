@@ -5,6 +5,7 @@ import { useGoogleLogin } from '@react-oauth/google';
 import { useAuthStore } from '@stores/auth.store';
 import { authAPI } from '@lib/api';
 import { trackSignupCompleted, trackLoginCompleted, trackTrialStarted } from '@lib/analytics';
+import { readAgentIntent, suggestedAgentName } from '@lib/agentIntent';
 
 const GOOGLE_ENABLED = !!import.meta.env.VITE_GOOGLE_CLIENT_ID;
 const BRAND_NAME = import.meta.env.VITE_BRAND_NAME || 'ASOS';
@@ -20,7 +21,7 @@ function getStrength(val) {
   if (/[^A-Za-z0-9]/.test(val))   score++;
   const colors = ['#ef4444', '#f59e0b', '#f59e0b', '#10b981'];
   const labels = ['Too short', 'Weak', 'Good', 'Strong 💪'];
-  return { score, color: colors[score - 1] || '#1e293b', label: val.length > 0 ? labels[score - 1] || '' : '' };
+  return { score, color: colors[score - 1] || '#1f2a3d', label: val.length > 0 ? labels[score - 1] || '' : '' };
 }
 
 // ── Auto-generate slug from email ─────────────────────────────────────
@@ -31,6 +32,8 @@ function slugFromEmail(email) {
 export default function Auth() {
   const navigate       = useNavigate();
   const [params]       = useSearchParams();
+  // What the visitor told the landing page they want to build, if anything.
+  const [intent]       = useState(() => readAgentIntent());
   const setAuth        = useAuthStore((s) => s.setAuth);
   const startDemo      = useAuthStore((s) => s.startDemo);
 
@@ -53,7 +56,7 @@ export default function Auth() {
   const [regPassword, setRegPassword] = useState('');
   const [regPhone, setRegPhone]       = useState('');
   const [showRegPw, setShowRegPw]     = useState(false);
-  const [strength, setStrength]       = useState({ score: 0, color: '#1e293b', label: '' });
+  const [strength, setStrength]       = useState({ score: 0, color: '#1f2a3d', label: '' });
   const [termsOk, setTermsOk]         = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});    // per-field errors for register form
   const [emailExistsHint, setEmailExistsHint] = useState(false); // "sign in instead?" nudge
@@ -342,104 +345,56 @@ export default function Auth() {
   const indicatorWidth = 'calc(50% - 4px)';
 
   return (
-    <div className="min-h-screen flex relative overflow-hidden" style={{ background: '#030712' }}>
-      {/* ── Grid background ── */}
-      <div className="absolute inset-0 pointer-events-none" style={{
-        backgroundImage: 'linear-gradient(rgba(99,102,241,0.04) 1px,transparent 1px),linear-gradient(90deg,rgba(99,102,241,0.04) 1px,transparent 1px)',
-        backgroundSize: '56px 56px',
-      }} />
+    <div className="lp lp-hero min-h-screen flex relative overflow-hidden">
+      {/* ── LEFT PANEL — what you are signing up for ──
+          Same promise and wording as the landing page, in the DSP scheme.
+          No performance numbers or sample "results" here: see the
+          marketing-copy rules in CLAUDE.md. */}
+      <div className="hidden lg:flex flex-col justify-between w-1/2 p-12 relative border-r border-white/[0.12]">
+        <a href="/" className="flex items-center gap-3 self-start rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dsp-tint">
+          <span aria-hidden="true" className="grid h-9 w-9 place-items-center rounded-lg bg-dsp-navy border border-white/[0.12] text-base font-extrabold text-dsp-tint">A</span>
+          <span>
+            <span className="block text-lg font-bold text-white tracking-tight">{BRAND_NAME}</span>
+            <span className="block font-mono text-[10px] uppercase tracking-[0.14em] text-dsp-muted">AI Sales Operating System</span>
+          </span>
+        </a>
 
-      {/* ── Background orbs ── */}
-      <div className="absolute top-0 left-0 w-96 h-96 rounded-full pointer-events-none opacity-20"
-           style={{ background: 'radial-gradient(circle,#6366f1,transparent 70%)', filter: 'blur(80px)' }} />
-      <div className="absolute bottom-0 right-0 w-80 h-80 rounded-full pointer-events-none opacity-15"
-           style={{ background: 'radial-gradient(circle,#8b5cf6,transparent 70%)', filter: 'blur(80px)' }} />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 rounded-full pointer-events-none opacity-10"
-           style={{ background: 'radial-gradient(circle,#06b6d4,transparent 70%)', filter: 'blur(80px)' }} />
-
-      {/* ── LEFT PANEL — Branding ── */}
-      <div className="hidden lg:flex flex-col justify-between w-1/2 p-12 relative overflow-hidden"
-           style={{ background: 'linear-gradient(135deg,rgba(99,102,241,0.08) 0%,rgba(139,92,246,0.05) 100%)' }}>
-
-        {/* Logo */}
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl flex items-center justify-center glow-accent"
-               style={{ background: 'linear-gradient(135deg,#6366f1,#8b5cf6)' }}>
-            <span className="text-white font-bold text-lg">A</span>
-          </div>
-          <div>
-            <div className="text-lg font-bold text-white tracking-tight">{BRAND_NAME}</div>
-            <div className="text-[10px] text-indigo-400 tracking-widest font-mono">AI SALES OPERATING SYSTEM</div>
-          </div>
-        </div>
-
-        {/* Center content */}
-        <div className="flex-1 flex flex-col justify-center py-12">
-          <div className="mb-2 text-xs font-semibold text-indigo-400 uppercase tracking-widest">The Future of Sales</div>
-          <h1 className="text-5xl font-bold leading-tight tracking-tight mb-6 text-white">
-            Close deals while<br />
-            <span className="gradient-text">you sleep.</span>
+        <div className="flex-1 flex flex-col justify-center py-12 max-w-lg">
+          <p className="mb-4 font-mono text-[0.76rem] uppercase tracking-[0.14em] text-dsp-muted">WhatsApp agents for your business</p>
+          <h1 className="lp-display mb-6 text-5xl xl:text-6xl leading-[1.02]">
+            <span className="uppercase">Build your own WhatsApp agent.</span>{' '}
+            <em className="block text-dsp-tint">No prompt writing.</em>
           </h1>
-          <p className="text-slate-400 text-lg leading-relaxed mb-10 max-w-md">
-            AI agents qualify every lead, diagnose their problem, and send the perfect WhatsApp message — automatically.
+          <p className="text-dsp-soft text-lg leading-relaxed mb-8">
+            Pick a ready-made agent, add your prices and rules, and try it in a sandbox.
+            It only goes live on your number when you publish it.
           </p>
 
-          {/* Features */}
-          <div className="space-y-3 mb-10">
+          {intent && (
+            <p className="lp-sys mb-8">
+              → Your choice is saved: {suggestedAgentName(intent.templateKey)}
+              {intent.description ? ` — “${intent.description}”` : ''}. It will be waiting after you sign in.
+            </p>
+          )}
+
+          <ol className="space-y-3">
             {[
-              { icon: '◎', title: 'Dual-Agent AI Engine', desc: 'Qualifies, diagnoses & closes leads via WhatsApp' },
-              { icon: '◈', title: 'Multi-tenant CRM',  desc: 'Full pipeline, contacts & activity tracking' },
-              { icon: '⬗', title: 'Meta Ads Attribution', desc: 'Server-side CAPI for pixel-perfect ROI' },
-            ].map((f) => (
-              <div key={f.title} className="flex items-start gap-4 p-4 rounded-2xl transition-colors"
-                   style={{ background: 'rgba(99,102,241,0.05)', border: '1px solid rgba(99,102,241,0.1)' }}>
-                <div className="w-9 h-9 rounded-xl flex items-center justify-center text-lg flex-shrink-0"
-                     style={{ background: 'rgba(99,102,241,0.15)', color: '#818cf8' }}>{f.icon}</div>
+              ['1', 'Describe it', 'Choose a ready-made agent and add your product details.'],
+              ['2', 'Try it and test it', 'Chat with it in a sandbox. Nothing is sent on WhatsApp.'],
+              ['3', 'Publish to your number', 'Go live when you are happy. Roll back any time.'],
+            ].map(([n, title, desc]) => (
+              <li key={n} className="flex items-start gap-4 rounded-xl border border-white/[0.12] bg-dsp-ink2 p-4">
+                <span aria-hidden="true" className="grid h-8 w-8 flex-none place-items-center rounded-lg bg-dsp-tint/15 font-mono text-sm font-bold text-dsp-tint">{n}</span>
                 <div>
-                  <div className="text-sm font-semibold text-slate-200 mb-0.5">{f.title}</div>
-                  <div className="text-xs text-slate-500">{f.desc}</div>
+                  <div className="text-sm font-semibold text-white">{title}</div>
+                  <div className="text-sm text-dsp-muted">{desc}</div>
                 </div>
-              </div>
+              </li>
             ))}
-          </div>
-
-          {/* Stats */}
-          <div className="flex gap-4">
-            {/* Capability claims, not measured outcomes. The previous
-                78% / 11.1% / 5.68x were demo fixtures from
-                frontend/src/lib/api.js — see the marketing-copy rules in
-                CLAUDE.md before putting a metric here. */}
-            {[['24/7', 'Replies day and night'], ['2', 'Agents per lead'], ['CAPI', 'Server-side attribution']].map(([val, label]) => (
-              <div key={label} className="flex flex-col items-center p-4 rounded-2xl text-center"
-                   style={{ background: 'rgba(15,23,42,0.6)', border: '1px solid rgba(99,102,241,0.12)' }}>
-                <div className="text-2xl font-bold gradient-text font-mono">{val}</div>
-                <div className="text-xs text-slate-400 mt-1">{label}</div>
-              </div>
-            ))}
-          </div>
+          </ol>
         </div>
 
-        {/* Floating AI card */}
-        <div className="absolute bottom-32 right-0 w-64 rounded-2xl p-4 glass"
-             style={{ animation: 'float 4s ease-in-out infinite' }}>
-          <div className="flex items-center gap-2 mb-3">
-            <div className="w-6 h-6 rounded-lg flex items-center justify-center text-sm"
-                 style={{ background: 'linear-gradient(135deg,#6366f1,#8b5cf6)' }}>◎</div>
-            <span className="text-xs font-semibold text-indigo-300">AI agent · Active</span>
-            <span className="ml-auto relative flex w-2 h-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full w-2 h-2 bg-emerald-500" />
-            </span>
-          </div>
-          <div className="text-xs text-slate-400 leading-relaxed mb-3">
-            "Based on your answers, I can see this is costing you ~$40k/month in lost leads. Let me show you how we fix this…"
-          </div>
-          <div className="flex items-center gap-2">
-            <div className="px-2 py-0.5 rounded-full text-[10px] font-bold"
-                 style={{ background: 'rgba(239,68,68,0.15)', color: '#ef4444', border: '1px solid rgba(239,68,68,0.25)' }}>● HOT</div>
-            <span className="text-[10px] text-slate-600">Score 91/100</span>
-          </div>
-        </div>
+        <p className="text-sm text-dsp-muted">14-day free trial · No credit card · New accounts are reviewed before first sign-in</p>
       </div>
 
       {/* ── RIGHT PANEL — Auth form ── */}
@@ -451,9 +406,8 @@ export default function Auth() {
 
             {/* Mobile logo */}
             <div className="lg:hidden flex items-center justify-center gap-3 mb-6">
-              <div className="w-10 h-10 rounded-2xl flex items-center justify-center"
-                   style={{ background: 'linear-gradient(135deg,#6366f1,#8b5cf6)' }}>
-                <span className="text-white font-bold text-lg">A</span>
+              <div className="grid h-10 w-10 place-items-center rounded-lg bg-dsp-navy border border-white/[0.12]">
+                <span className="text-dsp-tint font-extrabold text-lg">A</span>
               </div>
               <span className="text-lg font-bold text-white">{BRAND_NAME}</span>
             </div>
@@ -461,20 +415,20 @@ export default function Auth() {
             {/* Header */}
             <div className="text-center mb-8">
               <h2 className="text-2xl font-bold text-slate-100 mb-1">
-                {tab === 'login' ? 'Welcome back' : 'Start free trial'}
+                {tab === 'login' ? 'Welcome back' : 'Create your account'}
               </h2>
               <p className="text-sm text-slate-500">
-                {tab === 'login' ? 'Sign in to your sales command center' : '14 days free · No credit card required'}
+                {tab === 'login' ? 'Sign in to your workspace' : '14 days free · No credit card · Reviewed before first sign-in'}
               </p>
             </div>
 
             {/* Tab switcher */}
             <div className="flex relative p-1 rounded-xl mb-6"
-                 style={{ background: 'rgba(15,23,42,0.6)', border: '1px solid rgba(99,102,241,0.1)' }}>
+                 style={{ background: 'rgba(22,27,36,0.6)', border: '1px solid rgba(176,82,47,0.1)' }}>
               <div className="absolute top-1 bottom-1 rounded-lg transition-all duration-300"
                    style={{
-                     background: 'linear-gradient(135deg,rgba(99,102,241,0.2),rgba(139,92,246,0.15))',
-                     border: '1px solid rgba(99,102,241,0.25)',
+                     background: 'linear-gradient(135deg,rgba(176,82,47,0.2),rgba(193,95,60,0.15))',
+                     border: '1px solid rgba(176,82,47,0.25)',
                      left: indicatorLeft,
                      width: indicatorWidth,
                    }} />
@@ -482,7 +436,7 @@ export default function Auth() {
                 <button key={t} type="button"
                         onClick={() => switchTab(t)}
                         className="flex-1 py-2.5 text-sm font-semibold text-center rounded-lg transition-colors relative z-10 cursor-pointer"
-                        style={{ color: tab === t ? '#f1f5f9' : '#475569' }}>
+                        style={{ color: tab === t ? '#e9edf8' : '#5a6b8c' }}>
                   {label}
                 </button>
               ))}
@@ -539,7 +493,7 @@ export default function Auth() {
                 </div>
                 <button type="submit" disabled={submitting}
                         className="w-full rounded-xl py-3 text-sm font-semibold text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed hover:scale-[1.01] active:scale-[0.99]"
-                        style={{ background: 'linear-gradient(135deg,#6366f1,#8b5cf6)', boxShadow: '0 4px 24px rgba(99,102,241,0.3)' }}>
+                        style={{ background: 'linear-gradient(135deg,#9e4526,#b0522f)', boxShadow: '0 4px 24px rgba(176,82,47,0.3)' }}>
                   {submitting ? (
                     <span className="flex items-center justify-center gap-2">
                       <span className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -608,7 +562,7 @@ export default function Auth() {
                     <div className="flex gap-1 mt-2">
                       {strengthBars.map((bar, i) => (
                         <div key={i} className="flex-1 h-[3px] rounded-full transition-all duration-300"
-                             style={{ background: bar.active ? strength.color : '#1e293b' }} />
+                             style={{ background: bar.active ? strength.color : '#1f2a3d' }} />
                       ))}
                     </div>
                   )}
@@ -639,7 +593,7 @@ export default function Auth() {
                   <div className="flex items-start gap-3 py-1">
                     <input type="checkbox" id="terms" checked={termsOk}
                            onChange={(e) => { setTermsOk(e.target.checked); setFieldErrors((p) => ({ ...p, terms: '' })); }}
-                           className="mt-0.5 rounded flex-shrink-0 cursor-pointer" style={{ accentColor: '#6366f1' }} />
+                           className="mt-0.5 rounded flex-shrink-0 cursor-pointer" style={{ accentColor: '#c15f3c' }} />
                     <label htmlFor="terms" className="text-xs text-slate-400 cursor-pointer leading-relaxed">
                       I agree to the{' '}
                       <a href="#" className="text-indigo-400 hover:text-indigo-300">Terms of Service</a>
@@ -652,7 +606,7 @@ export default function Auth() {
 
                 <button type="submit" disabled={submitting}
                         className="w-full rounded-xl py-3 text-sm font-semibold text-white transition-all disabled:opacity-50 disabled:cursor-not-allowed hover:scale-[1.01] active:scale-[0.99]"
-                        style={{ background: 'linear-gradient(135deg,#6366f1,#8b5cf6)', boxShadow: '0 4px 24px rgba(99,102,241,0.3)' }}>
+                        style={{ background: 'linear-gradient(135deg,#9e4526,#b0522f)', boxShadow: '0 4px 24px rgba(176,82,47,0.3)' }}>
                   {submitting ? (
                     <span className="flex items-center justify-center gap-2">
                       <span className="h-4 w-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -665,9 +619,9 @@ export default function Auth() {
 
             {/* ── Divider ── */}
             <div className="flex items-center gap-3 my-5">
-              <div className="flex-1 h-px" style={{ background: 'rgba(99,102,241,0.1)' }} />
+              <div className="flex-1 h-px" style={{ background: 'rgba(176,82,47,0.1)' }} />
               <span className="text-xs text-slate-600">or continue with</span>
-              <div className="flex-1 h-px" style={{ background: 'rgba(99,102,241,0.1)' }} />
+              <div className="flex-1 h-px" style={{ background: 'rgba(176,82,47,0.1)' }} />
             </div>
 
             {/* Google button — only rendered when OAuth is configured */}
@@ -690,7 +644,7 @@ export default function Auth() {
             {/* Skip / demo access */}
             <div className="mt-5 text-center">
               <button type="button" onClick={handleSkip} disabled={submitting}
-                      className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-indigo-200 border border-indigo-400/40 bg-indigo-500/15 shadow-[0_0_24px_rgba(99,102,241,0.25)] hover:bg-indigo-500/25 hover:border-indigo-300/60 hover:text-white transition-all disabled:opacity-40">
+                      className="inline-flex items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold text-indigo-200 border border-indigo-400/40 bg-indigo-500/15 shadow-[0_0_24px_rgba(176,82,47,0.25)] hover:bg-indigo-500/25 hover:border-indigo-300/60 hover:text-white transition-all disabled:opacity-40">
                 <span className="inline-flex h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
                 Skip login — enter demo instantly →
               </button>
@@ -713,7 +667,7 @@ export default function Auth() {
       {/* ── Forgot password modal ── */}
       {showForgot && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
-             style={{ background: 'rgba(3,7,18,0.85)', backdropFilter: 'blur(8px)' }}>
+             style={{ background: 'rgba(11,31,54,0.85)', backdropFilter: 'blur(8px)' }}>
           <div className="glass rounded-3xl p-8 w-full max-w-sm relative">
             <button onClick={() => setShowForgot(false)} disabled={forgotSubmitting}
                     className="absolute top-4 right-5 text-slate-500 hover:text-slate-300 text-2xl leading-none">
@@ -732,7 +686,7 @@ export default function Auth() {
               )}
               <button type="submit" disabled={forgotSubmitting}
                       className="w-full rounded-xl py-3 text-sm font-semibold text-white disabled:opacity-50 disabled:cursor-not-allowed"
-                      style={{ background: 'linear-gradient(135deg,#6366f1,#8b5cf6)' }}>
+                      style={{ background: 'linear-gradient(135deg,#9e4526,#b0522f)' }}>
                 {forgotSubmitting ? 'Sending secure link…' : 'Send Reset Link →'}
               </button>
             </form>
@@ -743,7 +697,7 @@ export default function Auth() {
       {/* ── Post-Google phone capture modal ── */}
       {showPhoneModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4"
-             style={{ background: 'rgba(3,7,18,0.88)', backdropFilter: 'blur(10px)' }}>
+             style={{ background: 'rgba(11,31,54,0.88)', backdropFilter: 'blur(10px)' }}>
           <div className="glass rounded-3xl p-8 w-full max-w-sm relative animate-fade-in">
             {/* Header */}
             <div className="flex items-center gap-3 mb-5">
@@ -822,7 +776,7 @@ function GoogleButton({ onSuccess, disabled }) {
   return (
     <button type="button" onClick={() => googleLogin()} disabled={disabled}
             className="w-full flex items-center justify-center gap-3 py-2.5 rounded-xl text-sm font-medium text-slate-300 transition-all hover:text-white disabled:opacity-40"
-            style={{ border: '1px solid rgba(99,102,241,0.2)', background: 'rgba(15,23,42,0.6)' }}>
+            style={{ border: '1px solid rgba(176,82,47,0.2)', background: 'rgba(22,27,36,0.6)' }}>
       <GoogleIcon />
       Continue with Google
     </button>
@@ -843,9 +797,9 @@ function GoogleIcon() {
 
 // ── Reusable styled input ─────────────────────────────────────────────
 function AuthInput({ className = '', error: hasError = false, ...props }) {
-  const borderDefault = hasError ? 'rgba(239,68,68,0.5)'  : 'rgba(99,102,241,0.2)';
-  const borderFocus   = hasError ? 'rgba(239,68,68,0.8)'  : 'rgba(99,102,241,0.6)';
-  const bg            = hasError ? 'rgba(239,68,68,0.04)' : 'rgba(15,23,42,0.8)';
+  const borderDefault = hasError ? 'rgba(239,68,68,0.5)'  : 'rgba(176,82,47,0.2)';
+  const borderFocus   = hasError ? 'rgba(239,68,68,0.8)'  : 'rgba(176,82,47,0.6)';
+  const bg            = hasError ? 'rgba(239,68,68,0.04)' : 'rgba(22,27,36,0.8)';
   return (
     <input
       className={`w-full rounded-xl px-4 py-3 text-sm text-slate-100 placeholder-slate-600 outline-none transition-all ${className}`}

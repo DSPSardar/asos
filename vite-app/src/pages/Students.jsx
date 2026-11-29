@@ -252,7 +252,7 @@ export default function Students() {
             <button
               onClick={() => fileRef.current?.click()}
               disabled={importing}
-              className="ml-3 rounded-lg border border-accent/30 bg-accent/10 px-3 py-1.5 text-xs font-medium text-accent transition hover:bg-accent/20 disabled:opacity-50"
+              className="ml-3 rounded-lg border border-accent/30 bg-accent/10 px-3 py-1.5 text-xs font-medium text-indigo-400 transition hover:bg-accent/20 disabled:opacity-50"
             >
               {importing ? 'Importing…' : '⬆ Import CSV'}
             </button>
