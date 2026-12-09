@@ -11,7 +11,7 @@ const redis = require('../../config/redis');
 const { publishInboundMessage } = require('../../queues/message.queue');
 const { sanitizeHistoryForAI } = require('../../utils/aiHistory');
 const { signMediaUrl } = require('../../utils/mediaToken');
-const { ENROLMENT_FEE_PKR } = require('../../config/constants');
+const { ENROLMENT_FEE_PKR, ACCEPTED_ENROLMENT_FEES_PKR, isAcceptedEnrolmentFee } = require('../../config/constants');
 
 // Stored mediaUrls are bare `/media/<id>` paths; the serving route now
 // requires a signed, expiring link (see app.js), so sign them on the way
@@ -320,12 +320,13 @@ const confirmPayment = async (tenantId, conversationId, userId, { fee, currency 
   // never stored on a lead.
   if (cur === 'USD') { amount = ENROLMENT_FEE_PKR; cur = 'PKR'; }
   // Since the bootcamp sunset, Mastery is the only product and its fee is
-  // fixed: a lead may only reach CLOSED_WON at exactly PKR 28,000. Any other
+  // fixed: a lead may only reach CLOSED_WON at an accepted list price (see
+  // config/constants: PKR 30,000, or the previous 28,000). Any other
   // amount is rejected here, so the lead stays at its current stage
   // (Proposed) for a human to sort out.
-  if (cur !== 'PKR' || amount !== ENROLMENT_FEE_PKR) {
+  if (cur !== 'PKR' || !isAcceptedEnrolmentFee(amount)) {
     throw Object.assign(
-      new Error(`Enrollment fee must be exactly PKR ${ENROLMENT_FEE_PKR} — got ${cur} ${amount}. The lead stays at its current stage.`),
+      new Error(`Enrollment fee must be PKR ${ACCEPTED_ENROLMENT_FEES_PKR.join(' or ')} — got ${cur} ${amount}. The lead stays at its current stage.`),
       { statusCode: 422, expose: true });
   }
 
@@ -369,7 +370,7 @@ const confirmPayment = async (tenantId, conversationId, userId, { fee, currency 
   // could be stale or empty. Fires only for this new confirmation; historical
   // events are never re-sent.
   if (conv.tenant && conv.contact?.phone) {
-    metaService.trackPurchase(conv.tenant, conv.contact.phone, conv.leadId, ENROLMENT_FEE_PKR, 'PKR')
+    metaService.trackPurchase(conv.tenant, conv.contact.phone, conv.leadId, amount, 'PKR')
       .catch(() => {});
   }
 
