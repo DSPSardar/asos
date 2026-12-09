@@ -5,7 +5,7 @@ const masteryService = require('../../services/mastery.service');
 const sheetsSyncService = require('../../services/sheetsSync.service');
 const realtimeService = require('../../services/realtime.service');
 const { resolveCurrency } = require('../../utils/currency');
-const { ENROLMENT_FEE_PKR } = require('../../config/constants');
+const { ENROLMENT_FEE_PKR, ACCEPTED_ENROLMENT_FEES_PKR, isAcceptedEnrolmentFee } = require('../../config/constants');
 const logger = require('../../utils/logger');
 const env = require('../../config/env');
 const whatsappService = require('../../services/whatsapp.service');
@@ -222,12 +222,13 @@ const updateStage = async (tenantId, leadId, stage, userId, lostReason, { fee, c
     // is never stored on a lead.
     if (cur === 'USD') { amount = ENROLMENT_FEE_PKR; cur = 'PKR'; }
     // Since the bootcamp sunset, Mastery is the only product and its fee is
-    // fixed: a lead may only reach CLOSED_WON at exactly PKR 28,000. Any
+    // fixed: a lead may only reach CLOSED_WON at an accepted list price (see
+    // config/constants: PKR 30,000, or the previous 28,000). Any
     // other amount is rejected here, so the lead stays at its current stage
     // (Proposed) for a human to sort out.
-    if (cur !== 'PKR' || amount !== ENROLMENT_FEE_PKR) {
+    if (cur !== 'PKR' || !isAcceptedEnrolmentFee(amount)) {
       throw Object.assign(
-        new Error(`Enrollment fee must be exactly PKR ${ENROLMENT_FEE_PKR} — got ${cur} ${amount}. The lead stays at its current stage.`),
+        new Error(`Enrollment fee must be PKR ${ACCEPTED_ENROLMENT_FEES_PKR.join(' or ')} — got ${cur} ${amount}. The lead stays at its current stage.`),
         { statusCode: 422, expose: true });
     }
     feeData = { enrollmentFee: amount, dealValue: amount, currency: cur };

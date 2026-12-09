@@ -10,7 +10,7 @@
 //
 // "enrolled" from the course's own PKR page creates/updates the CRM record so
 // a student who never messaged WhatsApp still shows up in Leads and Reports
-// (as CLOSED_WON at the PKR 28,000 list price — any other amount is held at
+// (as CLOSED_WON at an accepted list price — any other amount is held at
 // PROPOSED for manual verification). Every other event becomes a
 // SYSTEM activity that the automation engine's `mastery_event` trigger reads.
 
@@ -21,7 +21,7 @@ const env = require('../config/env');
 const logger = require('../utils/logger');
 const masteryService = require('../services/mastery.service');
 const whatsappService = require('../services/whatsapp.service');
-const { ENROLMENT_FEE_PKR } = require('../config/constants');
+const { ENROLMENT_FEE_PKR, isAcceptedEnrolmentFee } = require('../config/constants');
 const { runWithSystemScope } = require('../middleware/requestContext.middleware');
 
 const router = Router();
@@ -48,7 +48,7 @@ router.post('/', async (req, res) => {
       if (body.event === 'enrolled') {
         // Upsert contact + a MASTERY lead. Won means paid at exactly the list
         // price, same rule as the two in-app paths (leads.service /
-        // conversations.service): a USD checkout is recorded as PKR 28,000 at
+        // conversations.service): a USD checkout is recorded as the PKR list price at
         // the point of sale (USD is never stored), a missing fee from the
         // course's own checkout means list price, and any other amount lands
         // at PROPOSED for a human to verify instead of booking a Won.
@@ -56,7 +56,7 @@ router.post('/', async (req, res) => {
         let currency = body.data.currency || 'PKR';
         if (currency === 'USD') { fee = ENROLMENT_FEE_PKR; currency = 'PKR'; }
         if (!Number.isFinite(fee) || fee <= 0) fee = ENROLMENT_FEE_PKR;
-        const wonValid = currency === 'PKR' && fee === ENROLMENT_FEE_PKR;
+        const wonValid = currency === 'PKR' && isAcceptedEnrolmentFee(fee);
         let contact = await prisma.contact.findFirst({ where: { tenantId, email: { equals: email, mode: 'insensitive' } } });
         // Canonical phone form across the system is digits-only (see the note in
         // leads.service). This used to keep the '+' that the enrol form sends, so an

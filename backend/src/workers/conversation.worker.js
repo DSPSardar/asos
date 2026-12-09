@@ -36,7 +36,7 @@ const { requestContext } = require('../middleware/requestContext.middleware');
 const { registerWeeklyDigest, registerDailyDigest, registerAutomationTick, registerSheetsSyncTick, registerModelHealthCheck, registerBacklogSweep, registerUsageTick } = require('../queues/message.queue');
 const { QUEUE_NAMES } = require('../queues/message.queue');
 const env = require('../config/env');
-const { ENROLMENT_FEE_PKR, TOKEN_LIMIT_HANDOFF_REASON } = require('../config/constants');
+const { ENROLMENT_FEE_PKR, ACCEPTED_ENROLMENT_FEES_PKR, TOKEN_LIMIT_HANDOFF_REASON } = require('../config/constants');
 
 // See server.js for the matching handlers and why they exist. concurrency:10
 // below means several unrelated jobs may be in flight when one throws
@@ -691,7 +691,10 @@ const handleInboundMessage = async (job) => {
 
     const expectedFee = Number(tenant.settings?.enrollmentFee) || ENROLMENT_FEE_PKR;
     const extractedAmount = imageClassification?.amount || null;
-    const amountMismatch = Boolean(expectedFee && extractedAmount && extractedAmount !== expectedFee);
+    // A tenant with its own fee is checked against that one amount; otherwise
+    // any accepted list price (current or previous) is a match.
+    const acceptedFees = Number(tenant.settings?.enrollmentFee) ? [expectedFee] : ACCEPTED_ENROLMENT_FEES_PKR;
+    const amountMismatch = Boolean(expectedFee && extractedAmount && !acceptedFees.includes(Number(extractedAmount)));
     const suspicious = Boolean(duplicateOf) || amountMismatch;
 
     await prisma.conversation.update({
