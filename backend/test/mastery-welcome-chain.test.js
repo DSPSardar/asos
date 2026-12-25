@@ -124,3 +124,15 @@ test('wrong secret is rejected', async () => {
     .send(JSON.stringify({ event: 'enrolled', email: 'x@y.com' }));
   assert.equal(res.status, 401);
 });
+
+test('the enrolment-form name is stored beside the WhatsApp name, keeping other custom fields', async () => {
+  const contact = await db.contact.create({ data: { tenantId: DSP, phone: '923007777777', name: 'City Online Store', customFields: { source: 'DSP_CRM' } } });
+  await db.lead.create({ data: { tenantId: DSP, contactId: contact.id, stage: 'PROPOSED', product: 'MASTERY' } });
+  const res = await request(app).post('/webhooks/mastery').set('x-mastery-secret', 'events-secret').set('content-type', 'application/json')
+    .send(JSON.stringify({ event: 'enrolled', email: 'kamran@example.com', data: { phone: '+92 300 7777777', full_name: ' Kamran Test ', fee: 30000, currency: 'PKR' } }));
+  assert.equal(res.status, 200, res.text);
+  const updated = await db.contact.findUnique({ where: { id: contact.id } });
+  assert.equal(updated.name, 'City Online Store', 'WhatsApp name is untouched');
+  assert.equal(updated.email, 'kamran@example.com');
+  assert.deepEqual(updated.customFields, { source: 'DSP_CRM', enrolmentName: 'Kamran Test' });
+});

@@ -1,6 +1,7 @@
 // src/pages/Students.jsx — DSP Student Lifecycle (Learn → Build → Earn)
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { leadsAPI, analyticsAPI } from '@lib/api';
+import { studentName, whatsappName, byNewestEnrolment, matchesStudent } from '@lib/studentRoster';
 
 // ── Phase config ──────────────────────────────────────────────────────────────
 const PHASES = {
@@ -125,7 +126,7 @@ const dedupeByContact = (leads) => {
     const newer = !prev || (l.closedAt && (!prev.closedAt || new Date(l.closedAt) > new Date(prev.closedAt)));
     if (newer) byContact.set(key, l);
   }
-  return [...byContact.values()];
+  return [...byContact.values()].sort(byNewestEnrolment);
 };
 
 // The backend clamps a page at 200 rows; request exactly that and paginate.
@@ -218,9 +219,7 @@ export default function Students() {
   };
 
   const filtered = students.filter(s => {
-    const name  = s.contact?.name || '';
-    const city  = s.contact?.city || '';
-    const matchSearch = !search || name.toLowerCase().includes(search.toLowerCase()) || city.toLowerCase().includes(search.toLowerCase());
+    const matchSearch = matchesStudent(s, search);
     const matchPhase  = phase === 'ALL' || (s.dspPhase || 'LEARN') === phase;
     return matchSearch && matchPhase;
   });
@@ -287,7 +286,7 @@ export default function Students() {
       <div className="px-6 py-3 border-b border-slate-800/40">
         <input
           type="text"
-          placeholder="Search by name or city…"
+          placeholder="Search by name, phone, email or city…"
           value={search}
           onChange={e => setSearch(e.target.value)}
           className="w-full max-w-sm bg-slate-800/60 border border-slate-700/60 rounded-lg px-3 py-1.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500/60"
@@ -337,7 +336,8 @@ export default function Students() {
 function StudentCard({ student, onClick, isSelected }) {
   const p    = student.dspPhase || 'LEARN';
   const cfg  = PHASES[p] || PHASES.LEARN;
-  const name = student.contact?.name || 'Unknown';
+  const name = studentName(student);
+  const waName = whatsappName(student);
   const city = student.contact?.city || '—';
   const age  = student.contact?.ageGroup || '—';
   const initials = name.split(' ').map(w => w[0]).join('').slice(0,2).toUpperCase();
@@ -363,6 +363,7 @@ function StudentCard({ student, onClick, isSelected }) {
         </div>
         <div className="min-w-0">
           <div className="text-sm font-semibold text-slate-100 truncate">{name}</div>
+          {waName && <div className="text-xs text-slate-500 truncate">WhatsApp: {waName}</div>}
           <div className="text-xs text-slate-400">{city} · {age}</div>
         </div>
       </div>
@@ -397,7 +398,9 @@ function StudentDetail({ student, onClose }) {
   const p   = student.dspPhase || 'LEARN';
   const cfg = PHASES[p] || PHASES.LEARN;
   const steps = PHASE_STEPS[p] || PHASE_STEPS.LEARN;
-  const name  = student.contact?.name || 'Unknown';
+  const name  = studentName(student);
+  const waName = whatsappName(student);
+  const email = student.contact?.email || '';
   const phone = student.contact?.phone || '—';
   const city  = student.contact?.city  || '—';
   const age   = student.contact?.ageGroup || '—';
@@ -419,7 +422,9 @@ function StudentDetail({ student, onClose }) {
         </div>
         <div className="text-sm font-semibold text-slate-100">{name}</div>
         <div className="text-xs text-slate-400 mt-0.5">{city} · {age}</div>
+        {waName && <div className="text-xs text-slate-500 mt-0.5">WhatsApp: {waName}</div>}
         <div className="text-xs text-slate-500 mt-0.5">{phone}</div>
+        {email && <div className="text-xs text-slate-500 mt-0.5 break-all">{email}</div>}
       </div>
 
       {/* Phase badge + progress */}

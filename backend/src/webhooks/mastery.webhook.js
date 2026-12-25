@@ -72,11 +72,19 @@ router.post('/', async (req, res) => {
             contact = await prisma.contact.findFirst({ where: { tenantId, phone: { endsWith: phone.slice(-10) } } });
           }
         }
+        // The name typed on the enrolment form. Kept beside contact.name (the
+        // WhatsApp profile name, which conversations use) so the Students page
+        // can show who enrolled: the person, not a shop's WhatsApp name.
+        const enrolmentName = typeof body.data.full_name === 'string' ? body.data.full_name.trim() : '';
         if (!contact) {
-          contact = await prisma.contact.create({ data: { tenantId, email, name: body.data.full_name || null,
-            phone: phone || `email:${email}` } });
-        } else if (!contact.email) {
-          contact = await prisma.contact.update({ where: { id: contact.id }, data: { email } });
+          contact = await prisma.contact.create({ data: { tenantId, email, name: enrolmentName || null,
+            phone: phone || `email:${email}`, ...(enrolmentName && { customFields: { enrolmentName } }) } });
+        } else {
+          const patch = {
+            ...(!contact.email && { email }),
+            ...(enrolmentName && { customFields: { ...(contact.customFields || {}), enrolmentName } }),
+          };
+          if (Object.keys(patch).length) contact = await prisma.contact.update({ where: { id: contact.id }, data: patch });
         }
         // Reuse the person's existing lead instead of opening a second pipeline row.
         // Preference order: their MASTERY lead, else any already-won lead (legacy rows
