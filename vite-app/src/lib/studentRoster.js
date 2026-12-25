@@ -4,7 +4,7 @@
 // mastery webhook), else the contact name — usually a WhatsApp profile name,
 // which can be a shop name the owner does not recognise.
 export const enrolmentName = (s) => (s?.contact?.customFields?.enrolmentName || '').trim();
-export const studentName = (s) => enrolmentName(s) || s?.contact?.name || 'Unknown';
+export const studentName = (s) => enrolmentName(s) || (s?.contact?.name || '').trim() || 'Unknown';
 
 // The WhatsApp name, only when it adds something to the name already shown.
 export const whatsappName = (s) => {

@@ -21,7 +21,8 @@ const env = require('../config/env');
 const logger = require('../utils/logger');
 const masteryService = require('../services/mastery.service');
 const whatsappService = require('../services/whatsapp.service');
-const { ENROLMENT_FEE_PKR, isAcceptedEnrolmentFee } = require('../config/constants');
+const { ENROLMENT_FEE_PKR, enrolmentFeeOn, isAcceptedEnrolmentFee } = require('../config/constants');
+const { selectMasteryLead } = require('../services/masterySale.select');
 const { runWithSystemScope } = require('../middleware/requestContext.middleware');
 
 const router = Router();
@@ -56,6 +57,8 @@ router.post('/', async (req, res) => {
         let currency = body.data.currency || 'PKR';
         if (currency === 'USD') { fee = ENROLMENT_FEE_PKR; currency = 'PKR'; }
         if (!Number.isFinite(fee) || fee <= 0) fee = ENROLMENT_FEE_PKR;
+        const reported = body.data.enrolled_at ? new Date(body.data.enrolled_at) : null;
+        if (fee === ENROLMENT_FEE_PKR && reported && !Number.isNaN(reported.getTime())) fee = enrolmentFeeOn(reported);
         const wonValid = currency === 'PKR' && isAcceptedEnrolmentFee(fee);
         let contact = await prisma.contact.findFirst({ where: { tenantId, email: { equals: email, mode: 'insensitive' } } });
         // Canonical phone form across the system is digits-only (see the note in
@@ -86,20 +89,19 @@ router.post('/', async (req, res) => {
           };
           if (Object.keys(patch).length) contact = await prisma.contact.update({ where: { id: contact.id }, data: patch });
         }
-        // Reuse the person's existing lead instead of opening a second pipeline row.
-        // Preference order: their MASTERY lead, else any already-won lead (legacy rows
-        // predate Lead.product — flipping product beats duplicating the human), else
-        // their most recent lead in any stage. Only a contact with no leads at all
-        // gets a new one — so re-running a sync converges instead of accumulating.
-        const existing =
-          (await prisma.lead.findFirst({ where: { tenantId, contactId: contact.id, product: 'MASTERY' }, orderBy: { createdAt: 'desc' } })) ||
-          (await prisma.lead.findFirst({ where: { tenantId, contactId: contact.id, stage: 'CLOSED_WON' }, orderBy: { createdAt: 'desc' } })) ||
-          (await prisma.lead.findFirst({ where: { tenantId, contactId: contact.id }, orderBy: { createdAt: 'desc' } }));
+        // Reuse the person's existing lead instead of opening a second pipeline row,
+        // so re-running a sync converges instead of accumulating. The exception is a
+        // student whose only paid lead is an earlier, different purchase (the
+        // bootcamp): this is a second sale and gets its own lead, date and fee.
+        // Revenue still counts the person once, at the Mastery price: bootcamp students
+        // usually pay the balance, with their 10,000 credited (enrollment.definition.js).
+        // Selection rules: services/masterySale.select.js.
+        const contactLeads = await prisma.lead.findMany({ where: { tenantId, contactId: contact.id }, orderBy: { createdAt: 'desc' } });
+        const { existing, priorSale } = selectMasteryLead(contactLeads);
         // A re-sync of an enrolment that already happened passes its real date.
         // Backdating earns its keep twice: time-in-stage analytics stay honest, and the
         // stage_entered automations (Enrollment Welcome) only scan a recent window — so a
         // backfill can't send "welcome, you're enrolled" to a student from three weeks ago.
-        const reported = body.data.enrolled_at ? new Date(body.data.enrolled_at) : null;
         const closedAt = reported && !Number.isNaN(reported.getTime()) ? reported : new Date();
         const landing = wonValid
           ? { stage: 'CLOSED_WON', product: 'MASTERY', closedAt,
@@ -108,6 +110,15 @@ router.post('/', async (req, res) => {
         const lead = existing
           ? await prisma.lead.update({ where: { id: existing.id }, data: existing.stage === 'CLOSED_WON' ? { product: 'MASTERY' } : landing })
           : await prisma.lead.create({ data: { tenantId, contactId: contact.id, ...landing, qualificationData: { source: body.data.source || 'mastery_site' } } });
+        if (priorSale?.product === 'MASTERY') {
+          // An earlier sync relabelled this bootcamp sale as Mastery. The Mastery
+          // sale now has its own lead, so the old one goes back to what it was.
+          await prisma.lead.update({ where: { id: priorSale.id }, data: { product: 'BOOTCAMP' } });
+        }
+        // Repairing an old enrolment of a returning student must stay silent: the
+        // admin screen promises a re-sync does not contact them, and a brand-new
+        // lead has no record that the welcome already went out.
+        const silentRepair = !!priorSale && !!reported;
         if ((!existing || existing.stage !== 'CLOSED_WON') && existing?.stage !== landing.stage) {
           await prisma.leadStageHistory.create({ data: { tenantId, leadId: lead.id, fromStage: existing?.stage || null, toStage: landing.stage, changedBy: null, createdAt: closedAt } }).catch(() => {});
         }
@@ -124,7 +135,7 @@ router.post('/', async (req, res) => {
           // above is for analytics and never matched, which is why that rule sat
           // at "Nothing sent yet". Record the event the way every other Mastery
           // event is recorded (services/mastery.service.js recordEvent).
-          await prisma.activity.create({ data: { tenantId, leadId: lead.id, type: 'SYSTEM',
+          if (!silentRepair) await prisma.activity.create({ data: { tenantId, leadId: lead.id, type: 'SYSTEM',
             content: '🎓 Enrolled in AI Agent Mastery',
             metadata: { masteryEvent: 'enrolled', source: body.data.source || 'mastery_site', enrolledAt: closedAt.toISOString() } } });
 
@@ -134,8 +145,11 @@ router.post('/', async (req, res) => {
           // enrolled-student (support) mode instead of sitting in the human
           // queue as "payment proof to verify".
           await prisma.conversation.updateMany({
-            where: { tenantId, leadId: lead.id, status: { in: ['PENDING_VERIFICATION', 'HUMAN_TAKEOVER', 'ACTIVE', 'AI_HANDLING'] } },
-            data: { status: 'CLOSED', aiEnabled: false, handoffReason: 'Enrolment approved in the Mastery admin' },
+            // A returning student's payment thread hangs on their earlier lead.
+            where: { tenantId, leadId: priorSale ? priorSale.id : lead.id, status: { in: ['PENDING_VERIFICATION', 'HUMAN_TAKEOVER', 'ACTIVE', 'AI_HANDLING'] } },
+            // On a live approval it moves to the new sale, so the welcome can reach them.
+            data: { status: 'CLOSED', aiEnabled: false, handoffReason: 'Enrolment approved in the Mastery admin',
+              ...(priorSale && !silentRepair && { leadId: lead.id }) },
           }).catch((err) => logger.warn({ err, leadId: lead.id }, 'Mastery: could not close the payment thread'));
         }
         return;

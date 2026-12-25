@@ -9,7 +9,7 @@ const lead = (id, name, phone, closedAt, extra = {}) => ({
 });
 // API order (lead createdAt desc): the student who paid today comes back last.
 const ROWS = [
-  lead('1', 'Recent Lead', '923001111111', '2026-12-20T10:00:00Z'),
+  lead('1', 'Recent Lead ', '923001111111', '2026-12-20T10:00:00Z'),
   lead('2', 'Undated', '923002222222', null),
   lead('3', 'City Online Store', '923337654321', '2026-12-25T10:00:00Z',
     { email: 'kamran@example.com', customFields: { enrolmentName: 'Kamran Test' } }),

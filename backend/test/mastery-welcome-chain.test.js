@@ -136,3 +136,68 @@ test('the enrolment-form name is stored beside the WhatsApp name, keeping other 
   assert.equal(updated.email, 'kamran@example.com');
   assert.deepEqual(updated.customFields, { source: 'DSP_CRM', enrolmentName: 'Kamran Test' });
 });
+
+const enrol = (email, data) => request(app).post('/webhooks/mastery').set('x-mastery-secret', 'events-secret').set('content-type', 'application/json')
+  .send(JSON.stringify({ event: 'enrolled', email, data: { fee: 30000, currency: 'PKR', ...data } }));
+const bootcampStudent = async (phone, product) => {
+  const contact = await db.contact.create({ data: { tenantId: DSP, phone, name: 'Returning Test' } });
+  const old = await db.lead.create({ data: { tenantId: DSP, contactId: contact.id, stage: 'CLOSED_WON', product, enrollmentFee: 10000, dealValue: 10000,
+    closedAt: new Date('2026-07-14T00:00:00Z'), createdAt: new Date('2026-07-14T00:00:00Z') } });
+  const conv = await db.conversation.create({ data: { tenantId: DSP, leadId: old.id, contactId: contact.id, status: 'PENDING_VERIFICATION', aiEnabled: false, lastMessageAt: hoursAgo(1) } });
+  await db.message.create({ data: { tenantId: DSP, conversationId: conv.id, direction: 'INBOUND', sender: 'CONTACT', type: 'IMAGE', content: '[Image]', sentAt: hoursAgo(1) } });
+  return { contact, old, conv };
+};
+const leadsOf = (contact) => db.lead.findMany({ where: { tenantId: DSP, contactId: contact.id } });
+
+test('a bootcamp student who buys Mastery gets a second sale; the bootcamp payment is kept', async () => {
+  const { contact, old, conv } = await bootcampStudent('923011111111', 'BOOTCAMP');
+  assert.equal((await enrol('returning1@example.com', { phone: '+923011111111' })).status, 200);
+
+  const leads = await leadsOf(contact);
+  assert.equal(leads.length, 2);
+  const kept = leads.find((l) => l.id === old.id);
+  assert.equal(Number(kept.enrollmentFee), 10000);
+  assert.equal(new Date(kept.closedAt).toISOString(), '2026-07-14T00:00:00.000Z');
+  const sale = leads.find((l) => l.id !== old.id);
+  assert.equal(sale.stage, 'CLOSED_WON');
+  assert.equal(sale.product, 'MASTERY');
+  assert.equal(Number(sale.enrollmentFee), 30000);
+
+  // The payment thread is closed and moved to the new sale, so the welcome reaches them.
+  const thread = await db.conversation.findUnique({ where: { id: conv.id } });
+  assert.equal(thread.status, 'CLOSED');
+  assert.equal(thread.leadId, sale.id);
+  const rule = await db.automationRule.findUnique({ where: { id: 'rule-welcome' } });
+  assert.ok((await automationService.findMatches(rule)).some((m) => m.lead.id === sale.id));
+
+  // Running it again changes nothing.
+  assert.equal((await enrol('returning1@example.com', { phone: '+923011111111' })).status, 200);
+  assert.equal((await leadsOf(contact)).length, 2);
+});
+
+test('re-sync repairs a bootcamp sale mislabelled Mastery: right date, no message, once only', async () => {
+  const { contact, old, conv } = await bootcampStudent('923022222222', 'MASTERY');
+  const when = '2026-12-25T09:30:00.000Z';
+  for (let i = 0; i < 2; i += 1) {
+    assert.equal((await enrol('returning2@example.com', { phone: '+923022222222', enrolled_at: when })).status, 200); // eslint-disable-line no-await-in-loop
+  }
+  const leads = await leadsOf(contact);
+  assert.equal(leads.length, 2);
+  assert.equal(leads.find((l) => l.id === old.id).product, 'BOOTCAMP');
+  const sale = leads.find((l) => l.id !== old.id);
+  assert.equal(new Date(sale.closedAt).toISOString(), when);
+  assert.equal(Number(sale.enrollmentFee), 30000);
+  assert.equal((await db.conversation.findUnique({ where: { id: conv.id } })).status, 'CLOSED');
+  const before = (await db.message.findMany({ where: { tenantId: DSP, conversationId: conv.id } })).length;
+  await automationService.runTenant(DSP);
+  assert.equal((await db.message.findMany({ where: { tenantId: DSP, conversationId: conv.id } })).length, before, 'student is not contacted');
+});
+
+test('repairing an enrolment from before the price change books 28,000, and revenue counts the person once', async () => {
+  const { contact } = await bootcampStudent('923033333333', 'MASTERY');
+  assert.equal((await enrol('returning3@example.com', { phone: '+923033333333', enrolled_at: '2026-09-10T08:00:00.000Z' })).status, 200);
+  const leads = await leadsOf(contact);
+  assert.deepEqual(leads.map((l) => Number(l.enrollmentFee)).sort((a, b) => a - b), [10000, 28000]);
+  const { dedupeByContact, feeOf } = require('../src/services/enrollment.definition');
+  assert.equal(dedupeByContact(leads).reduce((t, l) => t + feeOf(l), 0), 28000);
+});
